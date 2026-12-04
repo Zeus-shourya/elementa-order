@@ -7,7 +7,7 @@
     relay: 'https://ntfy.sh/elementa-demo-h5ewo85r6xsq',   // demo relay topic (public, placeholder data only)
     history: '12h',
     pin: '2026',                                            // demo staff PIN (kitchen + manager)
-    owner: { id: 'owner', hash: '07d79131e26bb6e84d52d20c6a4d82c45a29f543cb161bc9a97359d1cbd6a98e' }, // sha256("id:password")
+    owner: { id: 'owner', hash: '6368129b6d779a18598778ac249960457c95bb5b48bd33207ea0a996c686afaf' }, // sha256("id:password")
     pointsPer: 100,                                         // ₹100 = 1 loyalty point
     tables: [
       { id: 1, name: 'Table 1', area: 'Restaurant', key: 'lvhoum' },
