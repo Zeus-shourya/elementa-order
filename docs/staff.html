@@ -9,7 +9,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=1">
+<link rel="stylesheet" href="css/app.css?v=2">
 <style>
   body { background: radial-gradient(circle at 10% 0%, #FBEED7, transparent 45%), radial-gradient(circle at 95% 100%, #E3EDD8, transparent 45%), var(--bg); min-height: 100svh; }
   .hub header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -32,6 +32,7 @@
     <a class="c" href="admin.html"><i id="i2"></i><h3>Manager</h3><p>Live tables, bills, menu control and today's report.</p></a>
     <a class="c" href="tables.html"><i id="i3"></i><h3>Table QR codes</h3><p>Print-ready table tents for all 6 tables.</p></a>
   </div>
+  <a class="c" href="owner.html" style="display:flex;align-items:center;gap:16px;margin-top:16px"><i id="i4" style="margin:0;background:#E9E4F7;color:#5B4A9A"></i><div><h3 style="margin:0">Owner login</h3><p>Separate login for the owner: day, week and month sales, cash / UPI / card, and Excel export.</p></div></a>
   <h2>Try it as a guest</h2>
   <p class="muted" style="margin:6px 0 0">Open a table's menu, or scan its QR from the table QR codes page with any phone.</p>
   <div class="guests" id="guests"></div>
@@ -39,12 +40,13 @@
   <div class="flow"><div><b>1 · Scan</b>Guest scans the table QR. The menu opens, no app needed.</div><div><b>2 · Order</b>Spice level, add-ons and notes, sent to the kitchen.</div><div><b>3 · Cook</b>Kitchen accepts and marks ready; the guest sees it live.</div><div><b>4 · Pay</b>Guest asks for the bill; the manager settles it and adds reward points.</div></div>
   <p class="muted" style="margin-top:30px;font-size:13.5px">Demo with a sample menu · staff PIN ${'2026'} · Built by Navera Marketing</p>
 </div>
-<script src="js/core.js?v=1"></script>
+<script src="js/core.js?v=2"></script>
 <script>
   EF.connBadge(document.getElementById('conn'));
   document.getElementById('i1').innerHTML = EF.icon('chef');
   document.getElementById('i2').innerHTML = EF.icon('chart');
   document.getElementById('i3').innerHTML = EF.icon('qr');
+  document.getElementById('i4').innerHTML = EF.icon('lock');
   document.getElementById('guests').innerHTML = EF.CFG.tables.map(t => `<a href="./?t=${t.id}&k=${t.key}" target="_blank" rel="noopener">${t.name}<br><small class="muted" style="font-weight:500">${t.area}</small></a>`).join('');
   document.querySelector('.hub p.muted:last-child').textContent = `Demo with a sample menu · staff PIN ${EF.CFG.pin} · Built by Navera Marketing`;
 </script>

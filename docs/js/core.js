@@ -6,7 +6,8 @@
   const CFG = {
     relay: 'https://ntfy.sh/elementa-demo-h5ewo85r6xsq',   // demo relay topic (public, placeholder data only)
     history: '12h',
-    pin: '2026',                                            // demo staff PIN
+    pin: '2026',                                            // demo staff PIN (kitchen + manager)
+    owner: { id: 'owner', hash: '07d79131e26bb6e84d52d20c6a4d82c45a29f543cb161bc9a97359d1cbd6a98e' }, // sha256("id:password")
     pointsPer: 100,                                         // ₹100 = 1 loyalty point
     tables: [
       { id: 1, name: 'Table 1', area: 'Restaurant', key: 'lvhoum' },
@@ -110,10 +111,16 @@
         case 'call': S.calls[ev.id] = { id: ev.id, table: d.table, sid: d.sid, kind: d.kind, ts: ev.ts, ack: null }; break;
         case 'ack': if (S.calls[d.cid]) S.calls[d.cid].ack = ev.ts; break;
         case 'close': {
-          let total = 0;
-          Object.values(S.orders).forEach(o => { if (o.table === d.table && !o.closed && o.status !== 'cancelled') { o.closed = ev.ts; total += o.total; } });
+          let total = 0, sub = 0, tax = 0, nOrders = 0, area = '';
+          const lines = {};
+          Object.values(S.orders).forEach(o => {
+            if (o.table !== d.table || o.closed || o.status === 'cancelled') return;
+            o.closed = ev.ts; total += o.total; sub += o.sub; tax += o.tax; nOrders += 1; area = o.area || area;
+            o.items.forEach(l => { const k = l.i + '|' + l.p; lines[k] = lines[k] || { i: l.i, n: l.n, p: l.p, q: 0 }; lines[k].q += l.q; });
+          });
           Object.values(S.calls).forEach(c => { if (c.table === d.table && !c.ack) c.ack = ev.ts; });
-          S.closes.push({ table: d.table, sid: d.sid, ts: ev.ts, method: d.method, total, phone: d.phone || '', points: d.points || 0 });
+          S.closes.push({ id: ev.id, table: d.table, area, sid: d.sid, ts: ev.ts, method: d.method, total, sub, tax, orders: nOrders,
+            items: Object.values(lines), phone: d.phone || '', points: d.points || 0, sample: String(d.sid || '').startsWith('sample') });
           break;
         }
         case 'menu': S.menu[d.item] = { ...(S.menu[d.item] || {}), ...d.set }; break;
@@ -200,6 +207,35 @@
   connect();
   setTimeout(() => { if (conn === 'connecting') setConn('offline'); }, 9000);
 
+  /* ---------- bill archive (staff & owner devices only) ----------
+     The demo relay forgets after 12 h, so every settled bill is also kept permanently on this device.
+     (Production: Firebase keeps every bill online, so the owner can export from any device.) */
+  const ARCH = 'ef-archive';
+  const archive = {
+    enabled: false,
+    all() { return store.get(ARCH, []); },
+    save(list) { list.sort((a, b) => a.ts - b.ts); store.set(ARCH, list); },
+    capture() {
+      if (!archive.enabled) return;
+      let list = archive.all();
+      // demo only: "Reset demo" also clears bills settled before the reset (the owner's sample month stays until removed)
+      const before = list.length, live = new Set(state.closes.map(c => c.id));
+      if (state.resetAt) list = list.filter(b => String(b.id).startsWith('smp-') || b.ts >= state.resetAt || live.has(b.id));
+      if (list.length !== before) archive.save(list);
+      if (!state.closes.length) return;
+      const have = new Set(list.map(b => b.id));
+      const cat = id => ((MENU && MENU.items.find(m => m.id === id)) || {}).cat || '';
+      let added = 0;
+      state.closes.forEach(c => {
+        if (!c.id || have.has(c.id) || !c.total) return;
+        list.push({ ...c, items: c.items.map(l => ({ ...l, c: cat(l.i) })) }); added++;
+      });
+      if (added) archive.save(list);
+    },
+    enable() { archive.enabled = true; archive.capture(); listeners.add(() => archive.capture()); },
+    clearSample() { archive.save(archive.all().filter(b => !b.sample)); },
+  };
+
   /* ---------- sound (kitchen / manager) ---------- */
   let actx = null;
   function unlockSound() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} }
@@ -243,5 +279,5 @@
 
   window.EF = { CFG, $, $$, inr, esc, uid, ago, clock, store, table, icon, loadMenu, liveItems, reduce, tableView,
     emit, on: fn => { listeners.add(fn); return () => listeners.delete(fn); }, get state() { return state; }, get conn() { return conn; },
-    connBadge, toast, chime, unlockSound, staffGate, soundReady: () => !!actx && actx.state === 'running' };
+    connBadge, toast, chime, unlockSound, staffGate, soundReady: () => !!actx && actx.state === 'running', archive };
 })();
