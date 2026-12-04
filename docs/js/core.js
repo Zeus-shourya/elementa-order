@@ -1,0 +1,247 @@
+/* Elementa Farms QR ordering: shared engine for guest, kitchen and manager screens.
+   Every action is an event. Events travel between devices through a relay (demo: ntfy.sh topic; production: Firebase),
+   between tabs of one browser through BroadcastChannel, and are kept in localStorage so a reload loses nothing.
+   Each screen rebuilds the same state from the same events, so all devices agree. */
+(() => {
+  const CFG = {
+    relay: 'https://ntfy.sh/elementa-demo-h5ewo85r6xsq',   // demo relay topic (public, placeholder data only)
+    history: '12h',
+    pin: '2026',                                            // demo staff PIN
+    pointsPer: 100,                                         // ₹100 = 1 loyalty point
+    tables: [
+      { id: 1, name: 'Table 1', area: 'Restaurant', key: 'lvhoum' },
+      { id: 2, name: 'Table 2', area: 'Restaurant', key: 'dbv73b' },
+      { id: 3, name: 'Table 3', area: 'Restaurant', key: 'ybixle' },
+      { id: 4, name: 'Table 4', area: 'Restaurant', key: 'hk5scc' },
+      { id: 5, name: 'Table 5', area: 'Café terrace', key: '1u1vdk' },
+      { id: 6, name: 'Table 6', area: 'Café terrace', key: 'zvm8si' },
+    ],
+  };
+
+  /* ---------- small helpers ---------- */
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const ago = ts => { const m = Math.floor((Date.now() - ts) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`; };
+  const clock = ts => new Date(ts).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  const store = {
+    get(k, d = null) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+  };
+  const table = id => CFG.tables.find(t => t.id === +id);
+
+  /* ---------- icons ---------- */
+  const P = {
+    flame: '<path d="M12 21c4 0 7-2.8 7-7 0-3.6-2.6-6-4-8.5-.5 2.2-1.6 3.4-3 4 .3-2.8-.7-5.6-3-7.5-.2 3.9-4 6.4-4 11 0 4.2 3 8 7 8Z"/>',
+    dish: '<path d="M3 17h18M5 17a7 7 0 0 1 14 0M12 8V6.5M10.5 6.5h3M4 20h16"/>',
+    wheat: '<path d="M12 21V9M12 9c-2-1.5-2.5-4-1.5-6 2 .8 3 3.5 1.5 6Zm0 0c2-1.5 2.5-4 1.5-6-2 .8-3 3.5-1.5 6ZM12 14c-2.5 0-4.5-1.7-5-4 2.5-.3 4.6 1.4 5 4Zm0 0c2.5 0 4.5-1.7 5-4-2.5-.3-4.6 1.4-5 4ZM12 18.5c-2.5 0-4.5-1.7-5-4 2.5-.3 4.6 1.4 5 4Zm0 0c2.5 0 4.5-1.7 5-4-2.5-.3-4.6 1.4-5 4Z"/>',
+    platter: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M9 9.5l1.5 1.5M14.5 13l1 1"/>',
+    cup: '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>',
+    pizza: '<path d="M12 3l9 16H3Z"/><path d="M5.5 15c4 1.4 9 1.4 13 0"/><circle cx="11" cy="11" r="1"/><circle cx="13.5" cy="15" r="1"/><circle cx="9.5" cy="15.2" r=".8"/>',
+    cake: '<path d="M4 21h16M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"/><path d="M5 16c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0M12 12V9M12 6.5c.8 0 1.3-.6 1.3-1.3 0-1-1.3-2.2-1.3-2.2s-1.3 1.2-1.3 2.2c0 .7.5 1.3 1.3 1.3Z"/>',
+    glass: '<path d="M6 3h12l-1.5 17a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1Z"/><path d="M6.6 9h10.8M14 3l2-2"/>',
+    bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+    bill: '<path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21Z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    leaf: '<path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19l7-7"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    chef: '<path d="M7 14.5V20h10v-5.5M7 14.5A4 4 0 0 1 6.6 6.6 5 5 0 0 1 12 4a5 5 0 0 1 5.4 2.6A4 4 0 0 1 17 14.5Z"/><path d="M7 17h10"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>',
+    cart: '<path d="M3 4h2.5l2 11h10.5l2-8H6.5"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>',
+    arrow: '<path d="M4 12h15M14 6.5l5.5 5.5-5.5 5.5"/>',
+    back: '<path d="M20 12H5M10 17.5L4.5 12 10 6.5"/>',
+    star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8Z"/>',
+    spark: '<path fill="currentColor" stroke="none" d="M12 0c.6 6.2 1.9 9.9 5.4 11.2.9.3 2.2.6 6.6.8-4.4.2-5.7.5-6.6.8-3.5 1.3-4.8 5-5.4 11.2-.6-6.2-1.9-9.9-5.4-11.2C5.7 12.5 4.4 12.2 0 12c4.4-.2 5.7-.5 6.6-.8C10.1 9.9 11.4 6.2 12 0Z"/>',
+    chart: '<path d="M4 20V4M4 20h16"/><path d="M7.5 15l3.5-4 3 2.5 5-6"/>',
+    qr: '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM18 14h2.5M14 18v2.5"/>',
+    sound: '<path d="M4 9h4l5-4v14l-5-4H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+    mute: '<path d="M4 9h4l5-4v14l-5-4H4Z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+    table: '<path d="M3 9h18M5 9v11M19 9v11M7 9l1.5-4h7L17 9"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.3-4.3L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4.3L20 15M20 20v-5h-5"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    wa: '<path fill="currentColor" stroke="none" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3Z"/>',
+    fire: '<path d="M12 21c4 0 7-2.8 7-7 0-3.6-2.6-6-4-8.5-.5 2.2-1.6 3.4-3 4 .3-2.8-.7-5.6-3-7.5-.2 3.9-4 6.4-4 11 0 4.2 3 8 7 8Z"/>',
+  };
+  const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
+
+  /* ---------- menu ---------- */
+  let MENU = null;
+  async function loadMenu() {
+    if (MENU) return MENU;
+    const r = await fetch('data/menu.json', { cache: 'no-cache' });
+    MENU = await r.json();
+    return MENU;
+  }
+  // menu with live overrides from the manager (price, sold out, special)
+  function liveItems(state) {
+    return MENU.items.map(it => ({ ...it, ...(state.menu[it.id] || {}) }));
+  }
+
+  /* ---------- state ---------- */
+  function emptyState() { return { orders: {}, calls: {}, closes: [], menu: {}, count: 0, resetAt: 0 }; }
+  function reduce(events) {
+    let S = emptyState();
+    // a 'bulk' event carries several events at once (sample data); expand and re-sort
+    const flat = [];
+    // (sample events are back-dated, so a reset is judged by when the bulk message itself was sent: "ots")
+    events.forEach(ev => ev.type === 'bulk' ? (ev.d.events || []).forEach(x => flat.push({ ...x, app: 'ef', ots: ev.ts })) : flat.push(ev));
+    flat.sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
+    const lastReset = flat.reduce((m, e) => e.type === 'reset' ? Math.max(m, e.ts) : m, 0);
+    for (const ev of flat) {
+      if ((ev.ots || ev.ts) < lastReset) continue;
+      if (ev.type === 'reset') { S.resetAt = ev.ts; continue; }   // everything sent before the last reset was skipped above
+      const d = ev.d || {};
+      switch (ev.type) {
+        case 'reset': S = emptyState(); S.resetAt = ev.ts; break;
+        case 'order': {
+          S.count += 1;
+          S.orders[d.id] = { ...d, no: S.count, ts: ev.ts, status: 'new', times: { new: ev.ts }, closed: false };
+          break;
+        }
+        case 'status': { const o = S.orders[d.oid]; if (o) { o.status = d.s; o.times[d.s] = ev.ts; } break; }
+        case 'call': S.calls[ev.id] = { id: ev.id, table: d.table, sid: d.sid, kind: d.kind, ts: ev.ts, ack: null }; break;
+        case 'ack': if (S.calls[d.cid]) S.calls[d.cid].ack = ev.ts; break;
+        case 'close': {
+          let total = 0;
+          Object.values(S.orders).forEach(o => { if (o.table === d.table && !o.closed && o.status !== 'cancelled') { o.closed = ev.ts; total += o.total; } });
+          Object.values(S.calls).forEach(c => { if (c.table === d.table && !c.ack) c.ack = ev.ts; });
+          S.closes.push({ table: d.table, sid: d.sid, ts: ev.ts, method: d.method, total, phone: d.phone || '', points: d.points || 0 });
+          break;
+        }
+        case 'menu': S.menu[d.item] = { ...(S.menu[d.item] || {}), ...d.set }; break;
+      }
+    }
+    return S;
+  }
+  // per-table view: open (unpaid) orders, totals, pending calls
+  function tableView(S, tid) {
+    const orders = Object.values(S.orders).filter(o => o.table === tid && !o.closed && o.status !== 'cancelled').sort((a, b) => a.ts - b.ts);
+    const calls = Object.values(S.calls).filter(c => c.table === tid && !c.ack);
+    const sub = orders.reduce((s, o) => s + o.sub, 0), tax = orders.reduce((s, o) => s + o.tax, 0);
+    const ready = orders.some(o => o.status === 'ready'), cooking = orders.some(o => ['new', 'accepted'].includes(o.status));
+    const phone = (orders.find(o => o.phone) || {}).phone || '', name = (orders.find(o => o.name) || {}).name || '';
+    return { orders, calls, sub, tax, total: sub + tax, ready, cooking, busy: orders.length > 0, billAsked: calls.some(c => c.kind === 'bill'), phone, name, sid: (orders[0] || calls[0] || {}).sid };
+  }
+
+  /* ---------- sync ---------- */
+  const listeners = new Set();
+  let events = store.get('ef-events', []);
+  const seen = new Set(events.map(e => e.id));
+  let state = reduce(events);
+  let conn = 'connecting';
+  const bc = 'BroadcastChannel' in window ? new BroadcastChannel('ef-order') : null;
+
+  function add(ev, fromBc) {
+    if (!ev || ev.app !== 'ef' || seen.has(ev.id)) return false;
+    seen.add(ev.id);
+    events.push(ev);
+    events.sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
+    if (events.length > 800) events = events.slice(-800);
+    store.set('ef-events', events);
+    state = reduce(events);
+    if (bc && !fromBc) bc.postMessage(ev);
+    listeners.forEach(fn => fn(state, ev));
+    return true;
+  }
+  if (bc) bc.onmessage = e => add(e.data, true);
+  addEventListener('storage', e => { if (e.key === 'ef-events') { (store.get('ef-events', []) || []).forEach(ev => add(ev, true)); } });
+
+  let outbox = store.get('ef-outbox', []);
+  async function flush() {
+    if (!outbox.length) return;
+    const pending = [...outbox];
+    for (const ev of pending) {
+      try {
+        const r = await fetch(CFG.relay, { method: 'POST', body: JSON.stringify(ev) });
+        if (!r.ok) throw new Error(r.status);
+        outbox = outbox.filter(x => x.id !== ev.id); store.set('ef-outbox', outbox);
+      } catch (e) { setConn(navigator.onLine ? 'connecting' : 'offline'); return; }
+    }
+  }
+  setInterval(flush, 4000);
+  addEventListener('online', flush);
+
+  function emit(type, d = {}, ts = Date.now()) {
+    const ev = { app: 'ef', v: 1, id: uid('e'), ts, type, d };
+    add(ev);
+    outbox.push(ev); store.set('ef-outbox', outbox);
+    flush();
+    return ev;
+  }
+
+  const connFns = new Set();
+  function setConn(c) { if (conn !== c) { conn = c; connFns.forEach(fn => fn(c)); } }
+  let es = null, lastMsg = Date.now();
+  function connect() {
+    if (es) es.close();
+    try {
+      es = new EventSource(`${CFG.relay}/sse?since=${CFG.history}`);
+      es.onopen = () => { setConn('live'); lastMsg = Date.now(); };
+      es.onmessage = e => {
+        lastMsg = Date.now();
+        try { const m = JSON.parse(e.data); if (m.event === 'message' && m.message) add(JSON.parse(m.message)); } catch (err) { /* not ours */ }
+        setConn('live');
+      };
+      es.onerror = () => setConn(navigator.onLine ? 'connecting' : 'offline');
+    } catch (e) { setConn('offline'); }
+  }
+  // ntfy sends keepalives every ~45s; if nothing arrives for 2 minutes, reconnect
+  setInterval(() => { if (Date.now() - lastMsg > 120000) { connect(); lastMsg = Date.now(); } }, 30000);
+  addEventListener('online', connect);
+  addEventListener('offline', () => setConn('offline'));
+  connect();
+  setTimeout(() => { if (conn === 'connecting') setConn('offline'); }, 9000);
+
+  /* ---------- sound (kitchen / manager) ---------- */
+  let actx = null;
+  function unlockSound() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} }
+  function chime(kind = 'order') {
+    if (!actx) return;
+    const notes = kind === 'order' ? [784, 1046.5, 1318.5] : [1046.5, 784];
+    notes.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * .16;
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .6);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .65);
+    });
+  }
+
+  /* ---------- UI bits ---------- */
+  function toast(msg, kind = '') {
+    let box = $('.toasts'); if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
+    const t = document.createElement('div'); t.className = `toast ${kind}`; t.innerHTML = msg; box.appendChild(t);
+    setTimeout(() => t.classList.add('out'), 3200); setTimeout(() => t.remove(), 3700);
+  }
+  function connBadge(el) {
+    const paint = c => { el.className = `conn ${c}`; el.innerHTML = `<i></i>${c === 'live' ? 'Live' : c === 'connecting' ? 'Connecting…' : 'Offline: this device only'}`; };
+    paint(conn); connFns.add(paint);
+  }
+  // staff screens: simple PIN gate (demo)
+  function staffGate(onOk) {
+    if (sessionStorage.getItem('ef-staff') === '1') { onOk(); return; }
+    const box = document.createElement('div');
+    box.className = 'gate';
+    box.innerHTML = `<form class="gate-card"><img src="img/elementa-logo.png" alt="Elementa Farms"><h1>Staff access</h1><p>Enter the staff PIN to continue.</p>
+      <input inputmode="numeric" maxlength="6" autocomplete="off" aria-label="Staff PIN" placeholder="• • • •"><button class="btn gold" type="submit">Unlock ${icon('arrow')}</button>
+      <small>Demo PIN: <b>${CFG.pin}</b></small></form>`;
+    document.body.appendChild(box);
+    const inp = $('input', box); inp.focus();
+    $('form', box).onsubmit = e => {
+      e.preventDefault();
+      if (inp.value.trim() === CFG.pin) { sessionStorage.setItem('ef-staff', '1'); unlockSound(); box.remove(); onOk(); }
+      else { inp.value = ''; box.querySelector('.gate-card').classList.remove('shake'); void box.offsetWidth; box.querySelector('.gate-card').classList.add('shake'); }
+    };
+  }
+
+  window.EF = { CFG, $, $$, inr, esc, uid, ago, clock, store, table, icon, loadMenu, liveItems, reduce, tableView,
+    emit, on: fn => { listeners.add(fn); return () => listeners.delete(fn); }, get state() { return state; }, get conn() { return conn; },
+    connBadge, toast, chime, unlockSound, staffGate, soundReady: () => !!actx && actx.state === 'running' };
+})();

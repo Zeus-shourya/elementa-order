@@ -1,0 +1,4 @@
+screenshots/
+qr-cards/
+*.pdf
+__pycache__/

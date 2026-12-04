@@ -1,0 +1,60 @@
+{
+  "note": "SAMPLE MENU for the demo. Replace names, prices, photos and add-ons with Elementa Farms' real menu.",
+  "currency": "₹",
+  "tax": 0.05,
+  "categories": [
+    { "id": "starters", "name": "Starters", "icon": "flame" },
+    { "id": "mains", "name": "Main Course", "icon": "dish" },
+    { "id": "breads", "name": "Breads & Rice", "icon": "wheat" },
+    { "id": "platters", "name": "Thalis & Platters", "icon": "platter" },
+    { "id": "cafe", "name": "Café", "icon": "cup" },
+    { "id": "pizza", "name": "Pizza & Bites", "icon": "pizza" },
+    { "id": "desserts", "name": "Desserts", "icon": "cake" },
+    { "id": "drinks", "name": "Beverages", "icon": "glass" }
+  ],
+  "items": [
+    { "id": "paneer-tikka", "cat": "starters", "name": "Paneer Tikka", "desc": "Charred cottage cheese, peppers and onion, mint chutney", "price": 349, "veg": true, "tags": ["Bestseller"], "spice": true,
+      "addons": [{ "id": "mint", "name": "Extra mint chutney", "price": 20 }, { "id": "cheese", "name": "Cheese stuffed", "price": 60 }] },
+    { "id": "hara-bhara", "cat": "starters", "name": "Hara Bhara Kebab", "desc": "Spinach, peas and potato patties, crisp on the outside", "price": 279, "veg": true, "spice": true },
+    { "id": "crispy-corn", "cat": "starters", "name": "Crispy Corn", "desc": "Golden corn tossed with pepper, onion and spice", "price": 249, "veg": true, "spice": true },
+    { "id": "chicken-malai", "cat": "starters", "name": "Chicken Malai Tikka", "desc": "Creamy, mildly spiced chicken from the tandoor", "price": 399, "veg": false, "tags": ["Chef's pick"], "spice": true },
+    { "id": "amritsari-fish", "cat": "starters", "name": "Amritsari Fish", "desc": "Gram-flour battered fish, lemon and chaat masala", "price": 449, "veg": false, "spice": true },
+
+    { "id": "dal-makhani", "cat": "mains", "name": "Dal Makhani", "desc": "Black lentils slow-cooked overnight with butter and cream", "price": 299, "veg": true, "tags": ["Bestseller"],
+      "addons": [{ "id": "butter", "name": "Extra butter", "price": 30 }] },
+    { "id": "paneer-butter", "cat": "mains", "name": "Paneer Butter Masala", "desc": "Soft paneer in a rich tomato-cashew gravy", "price": 349, "veg": true, "spice": true },
+    { "id": "kadai-veg", "cat": "mains", "name": "Kadai Vegetables", "desc": "Seasonal vegetables, kadai masala, fresh coriander", "price": 299, "veg": true, "spice": true },
+    { "id": "butter-chicken", "cat": "mains", "name": "Butter Chicken", "desc": "Tandoori chicken in velvety makhani gravy", "price": 449, "veg": false, "tags": ["Bestseller"], "spice": true,
+      "addons": [{ "id": "gravy", "name": "Extra gravy", "price": 49 }] },
+    { "id": "rogan-josh", "cat": "mains", "name": "Mutton Rogan Josh", "desc": "Kashmiri-style slow-cooked mutton curry", "price": 549, "veg": false, "spice": true },
+
+    { "id": "butter-naan", "cat": "breads", "name": "Butter Naan", "desc": "Soft tandoor naan brushed with butter", "price": 69, "veg": true },
+    { "id": "garlic-naan", "cat": "breads", "name": "Garlic Naan", "desc": "Naan with garlic and coriander", "price": 89, "veg": true },
+    { "id": "tandoori-roti", "cat": "breads", "name": "Tandoori Roti", "desc": "Whole-wheat roti from the tandoor", "price": 39, "veg": true, "addons": [{ "id": "ghee", "name": "With ghee", "price": 10 }] },
+    { "id": "jeera-rice", "cat": "breads", "name": "Jeera Rice", "desc": "Basmati rice tempered with cumin", "price": 199, "veg": true },
+    { "id": "veg-biryani", "cat": "breads", "name": "Veg Dum Biryani", "desc": "Fragrant basmati and vegetables, raita on the side", "price": 329, "veg": true, "spice": true },
+    { "id": "chicken-biryani", "cat": "breads", "name": "Chicken Dum Biryani", "desc": "Layered basmati and chicken, slow-cooked dum style", "price": 429, "veg": false, "tags": ["Bestseller"], "spice": true },
+
+    { "id": "veg-thali", "cat": "platters", "name": "Elementa Veg Thali", "desc": "Dal, paneer, two seasonal sabzi, rice, roti, salad and dessert", "price": 449, "veg": true, "img": "food.jpg", "tags": ["Chef's pick"] },
+    { "id": "garden-platter", "cat": "platters", "name": "Garden Fresh Platter", "desc": "Seasonal salads, chaat and dips to share", "price": 420, "veg": true, "img": "food.jpg", "imgPos": "80% 60%" },
+
+    { "id": "cappuccino", "cat": "cafe", "name": "Cappuccino", "desc": "Double espresso, steamed milk, velvet foam", "price": 179, "veg": true,
+      "addons": [{ "id": "shot", "name": "Extra shot", "price": 40 }, { "id": "oat", "name": "Oat milk", "price": 40 }] },
+    { "id": "cold-coffee", "cat": "cafe", "name": "Cold Coffee", "desc": "Blended chilled coffee with a scoop of ice cream", "price": 199, "veg": true, "tags": ["Bestseller"] },
+    { "id": "masala-chai", "cat": "cafe", "name": "Masala Chai", "desc": "Kadak chai with ginger and cardamom", "price": 99, "veg": true },
+    { "id": "club-sandwich", "cat": "cafe", "name": "Club Sandwich", "desc": "Triple-decker with veggies, cheese and fries", "price": 279, "veg": true },
+
+    { "id": "margherita", "cat": "pizza", "name": "Margherita Pizza", "desc": "Tomato, basil and mozzarella, wood-fired style", "price": 379, "veg": true,
+      "addons": [{ "id": "xcheese", "name": "Extra cheese", "price": 60 }, { "id": "jalapeno", "name": "Jalapeños", "price": 40 }] },
+    { "id": "tandoori-pizza", "cat": "pizza", "name": "Tandoori Paneer Pizza", "desc": "Tikka paneer, onion, capsicum and mint mayo", "price": 429, "veg": true, "spice": true },
+    { "id": "peri-fries", "cat": "pizza", "name": "Peri Peri Fries", "desc": "Crisp fries with peri peri spice and dip", "price": 199, "veg": true, "spice": true },
+
+    { "id": "kesar-rabri", "cat": "desserts", "name": "Kesar Rabri", "desc": "Slow-reduced milk with saffron, served chilled", "price": 220, "veg": true, "img": "dessert.jpg", "tags": ["Must try"] },
+    { "id": "gulab-jamun", "cat": "desserts", "name": "Gulab Jamun", "desc": "Two warm jamuns in rose syrup", "price": 149, "veg": true },
+    { "id": "brownie", "cat": "desserts", "name": "Sizzling Brownie", "desc": "Walnut brownie, vanilla ice cream, hot chocolate", "price": 299, "veg": true },
+
+    { "id": "lime-soda", "cat": "drinks", "name": "Fresh Lime Soda", "desc": "Sweet, salted or mixed", "price": 129, "veg": true },
+    { "id": "chaas", "cat": "drinks", "name": "Masala Chaas", "desc": "Spiced buttermilk with roasted cumin", "price": 99, "veg": true },
+    { "id": "mocktail", "cat": "drinks", "name": "Elementa Sunset Mocktail", "desc": "Orange, passion fruit and a hint of mint", "price": 249, "veg": true, "tags": ["Signature"] }
+  ]
+}
