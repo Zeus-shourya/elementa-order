@@ -17,7 +17,7 @@ Live demo: https://zeus-shourya.github.io/elementa-order/staff.html (staff PIN 2
 No waiter app (by request): bill requests go to the Manager screen.
 
 ## Owner login & Excel export
-- Demo login: Owner ID `owner`, password `Elementa@2026` (separate from the staff PIN). Only the SHA-256 of
+- Demo login: Owner ID `owner`, password shared privately (separate from the staff PIN). Only the SHA-256 of
   `id:password` is stored, in `CFG.owner.hash`; change both together. Client-side check only, fine for the demo;
   production uses Firebase Auth.
 - Excel (ExcelJS 4.4.0 from cdnjs, loaded on first export) has 5 sheets: Summary (totals + day-wise Cash/UPI/Card),
