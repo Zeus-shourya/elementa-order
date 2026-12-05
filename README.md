@@ -10,27 +10,48 @@ Live demo: https://zeus-shourya.github.io/elementa-order/staff.html (staff PIN 2
 | Guest menu & ordering | `docs/index.html?t=N&k=KEY` (opened by the table QR) | guests |
 | Kitchen display | `docs/kitchen.html` | kitchen tablet |
 | Manager | `docs/admin.html` (live tables & billing, all orders, menu control, today's report, QR codes, demo tools) | counter / owner |
-| Owner (separate login) | `docs/owner.html` (sales for today / yesterday / week / month / last month / custom, cash-UPI-card split, what sold, Excel export) | owner |
+| Owner (separate login) | `docs/owner.html`: tabs **Sales** (today / week / month / custom, cash-UPI-card, Excel), **Expenses** (monthly costs, salaries, profit, Excel), **Leaf Club** (members, Excel) | owner |
+| Leaf Club (guest loyalty) | `docs/loyalty.html` (opened by the Leaf Club QR; `?demo=1` adds a demo bar) | guests |
 | Staff home | `docs/staff.html` | staff |
 | Printable table tents | `docs/tables.html` → `Elementa_Table_QR_Codes.pdf`, `qr-cards/Table-N.png` | print |
+| Printable Leaf Club QR | `docs/loyalty-qr.html` → `Elementa_Leaf_Club_QR.pdf`, `qr-cards/Leaf-Club-*.png` (A4 poster + A6 table cards) | print |
 
 No waiter app (by request): bill requests go to the Manager screen.
 
-## Owner login & Excel export
+## Leaf Club (loyalty)
+- Guest scans the Leaf Club QR → step 1 "Rate us on Google" (opens `reviewUrl`; "Already reviewed? Skip" link,
+  because a person can review only once) → step 2 name + mobile → one leaf on a golden vine card.
+  6 leaves unlock a random surprise (weighted list) with a code; staff open the gift on the guest's phone and
+  mark it redeemed with the staff PIN. One leaf per mobile number per day.
+- Settings: `docs/data/loyalty.json` (name, 6 stamps, 30-day validity, surprises, `reviewUrl`).
+  **Replace `reviewUrl` with the Google Business Profile "Ask for reviews" link before going live.**
+- Google policy: Google doesn't allow rewarding reviews (risk: reviews removed). Here the leaf is for the visit,
+  step 1 can be skipped and the app can't see whether a review was written. To be safer, drop "Rate us on Google"
+  from the poster steps or make step 1 optional in the copy.
+- Demo: the card lives in the guest's `localStorage` (`ef-card`); every step is also sent as an event
+  (`loy-join`, `loy-review`, `loy-stamp`, `loy-unlock`, `loy-redeem`), which Manager/Owner devices keep in
+  `ef-loy`. Production: cards stored online by mobile number (Firestore).
+
+## Owner login, expenses & Excel
 - Demo login: Owner ID `owner`, password shared privately (separate from the staff PIN). Only the SHA-256 of
   `id:password` is stored, in `CFG.owner.hash`; change both together. Client-side check only, fine for the demo;
   production uses Firebase Auth.
-- Excel (ExcelJS 4.4.0 from cdnjs, loaded on first export) has 5 sheets: Summary (totals + day-wise Cash/UPI/Card),
-  Bills (one row per bill), Items sold, Payments (by day), Order lines (every dish on every bill).
-- Bills are kept in a device archive (`localStorage` key `ef-archive`) on every Manager/Owner device as bills are
-  settled, because the demo relay only keeps 12 h. "Reset demo" also clears real bills settled before the reset;
-  the owner's "Load sample sales" (ids `smp-…`, last month + this month) stays until "Remove sample data".
-- Production: bills are written to Firestore, so the owner can export from any device.
+- Sales Excel (ExcelJS 4.4.0 from cdnjs, loaded on first export): Summary, Bills, Items sold, Payments,
+  Order lines, plus Expenses + profit rows when expenses fall in the period.
+- Expenses (`docs/js/owner-expenses.js`, `localStorage` key `ef-expenses`): 12 categories; one-off entries plus
+  monthly fixed costs (salaries, rent…) that repeat every month until stopped. Editing a fixed cost applies from
+  the month shown onwards. Excel: Summary (sales, expenses, profit, by category), Expenses, Last 12 months.
+- Leaf Club tab (`docs/js/owner-loyalty.js`): members, leaves this month, Google taps, surprises, "Almost there"
+  WhatsApp invites, search, Excel (Members + Activity).
+- Bills are kept in a device archive (`ef-archive`) on every Manager/Owner device as bills are settled, because
+  the demo relay only keeps 12 h. "Reset demo" also clears real bills/loyalty events from before the reset;
+  sample data (sales, expenses, members) stays until its "Remove sample" button.
+- Production: bills, expenses and cards are written to Firestore, so the owner can open them from any device.
 
 ## How it works
-Every action is an event (`order`, `status`, `call`, `close`, `menu`, `reset`, `bulk`). `docs/js/core.js` sends
-events to a relay and rebuilds the same state on every device, so all screens agree. Same-browser tabs also sync
-through BroadcastChannel, and events are kept in localStorage.
+Every action is an event (`order`, `status`, `call`, `close`, `menu`, `reset`, `bulk`, `loy-*`). `docs/js/core.js`
+sends events to a relay and rebuilds the same state on every device, so all screens agree. Same-browser tabs also
+sync through BroadcastChannel, and events are kept in localStorage.
 
 - **Demo relay:** public ntfy.sh topic (in `CFG.relay`), no account, history 12 h, ~4 KB per message. Placeholder
   data only; anyone with the topic name could read it.
@@ -39,7 +60,7 @@ through BroadcastChannel, and events are kept in localStorage.
 
 ## Edit
 - Menu: `docs/data/menu.json` (sample). Tables, keys, PIN, relay: `CFG` in `docs/js/core.js`.
-- QR codes: `py -P tools/make_qr.py` (reads tables from core.js; `BASE` = hosting URL), `--print` makes the PDF
-  and card PNGs (needs the preview server on port 4491: launch.json `elementa-order`).
+- QR codes: `py -P tools/make_qr.py` (reads tables from core.js; `BASE` = hosting URL), `--print` makes the table
+  and Leaf Club PDFs and card PNGs (needs the preview server on port 4491: launch.json `elementa-order`).
 - Demo tools in Manager: "Load sample day" fills the report; "Reset demo" clears every screen.
-- Demo tools in Owner: "Load sample sales" fills last month + this month; "Remove sample data" removes it.
+- Demo tools in Owner: "Load sample sales / expenses / members" on each tab; matching "Remove sample" buttons.

@@ -2,7 +2,7 @@
 (async () => {
   const { $, $$, inr, esc, icon, emit, on, store, CFG } = EF;
   const menu = await EF.loadMenu();
-  EF.archive.enable();   // keep every settled bill on this device for the owner's reports
+  EF.archive.enable(); EF.loyLog.enable();   // keep every settled bill on this device for the owner's reports
   const main = $('#main'), modal = $('#modal');
   let view = store.get('ef-m-view', 'tables'), orderFilter = 'all', soundOn = store.get('ef-m-sound', true);
   const NAV = { tables: ['table', 'Live tables'], orders: ['bill', 'All orders'], menu: ['dish', 'Menu control'], report: ['chart', "Today's report"], qr: ['qr', 'Table QR codes'], settings: ['gear', 'Demo tools'] };

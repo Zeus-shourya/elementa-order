@@ -1,0 +1,14 @@
+{
+  "note": "SAMPLE Leaf Club settings for the demo. reviewUrl: replace with the 'Ask for reviews' link from Elementa Farms' Google Business Profile (it opens the review box directly). Surprises are picked at random, weighted by w.",
+  "name": "Leaf Club",
+  "stamps": 6,
+  "validDays": 30,
+  "reviewUrl": "https://www.google.com/maps/search/?api=1&query=Elementa%20Farms%2C%20Murthal%20Road%2C%20Sonipat",
+  "surprises": [
+    { "t": "A dessert on the house", "d": "Any dessert from our menu, with our compliments.", "icon": "cake", "w": 3 },
+    { "t": "Mocktails for two", "d": "Two signature mocktails from the Elementa café.", "icon": "glass", "w": 3 },
+    { "t": "Café coffee for two", "d": "Two hot or cold coffees, freshly brewed.", "icon": "cup", "w": 2 },
+    { "t": "15% off your next bill", "d": "On food and drinks at the restaurant or café.", "icon": "bill", "w": 2 },
+    { "t": "Chef's starter platter", "d": "A sharing platter of our best starters.", "icon": "platter", "w": 1 }
+  ]
+}

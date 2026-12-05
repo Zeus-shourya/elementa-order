@@ -5,60 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFCF7">
-<title>Owner · Elementa Farms sales</title>
+<title>Owner · Elementa Farms</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=2">
-<style>
-  .o-wrap { max-width: 1240px; margin: 0 auto; padding: 24px 22px 60px; }
-  .o-head { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
-  .o-head h2 { font-size: clamp(30px, 4vw, 42px); }
-  .o-head p { margin: 6px 0 0; color: var(--muted); }
-  .period { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .period .seg button { white-space: nowrap; }
-  .custom { display: none; gap: 8px; align-items: center; }
-  .custom.on { display: flex; }
-  .custom input { border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 10px; background: #fff; }
-  .hero-kpi { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
-  .kpi.big { background: radial-gradient(circle at 85% 10%, rgba(255,255,255,.45), rgba(255,255,255,0) 45%), linear-gradient(135deg, #C99A49, #B47F38 55%, #8E6427); border: 0; color: #fff; }
-  .kpi.big small, .kpi.big span { color: rgba(255,255,255,.85); }
-  .kpi.big b { color: #fff; font-size: 44px; }
-  .kpi .ic { float: right; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; }
-  .kpi .ic svg { width: 20px; height: 20px; }
-  .ic.cash { background: #E8F3E1; color: var(--leaf); } .ic.upi { background: #EFE6FA; color: #6A4CA8; } .ic.card { background: #FFF1D9; color: #A86E10; }
-  .stack { display: flex; align-items: flex-end; gap: 6px; height: 220px; padding-top: 14px; overflow-x: auto; }
-  .stack .d { flex: 1 0 18px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
-  .stack .col { width: 100%; max-width: 38px; display: flex; flex-direction: column-reverse; border-radius: 8px 8px 3px 3px; overflow: hidden; min-height: 2px; transition: height .8s var(--ease); }
-  .stack .col i { display: block; }
-  .stack .d span { font-size: 11px; color: var(--muted); white-space: nowrap; }
-  .legend { display: flex; gap: 16px; font-size: 13.5px; color: var(--muted); margin-top: 10px; }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
-  .c-cash { background: #7BAA58; } .c-upi { background: #9B7BD8; } .c-card { background: #E2B868; }
-  .o-wrap .grid2 > * { min-width: 0; }
-  .o-wrap .g-chart { grid-template-columns: 1.9fr 1fr; }
-  @media (max-width: 860px) { .o-wrap .g-chart { grid-template-columns: 1fr; } }
-  .split div { margin-bottom: 14px; }
-  .split .row { display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 6px; }
-  .split .pbar { height: 12px; border-radius: 9px; background: var(--sand-2); overflow: hidden; }
-  .split .pbar i { display: block; height: 100%; border-radius: 9px; transition: width .8s var(--ease); }
-  .note-data { display: flex; gap: 12px; align-items: flex-start; background: var(--sand); border-radius: 16px; padding: 14px 16px; color: var(--text); font-size: 14.5px; margin-top: 16px; }
-  .note-data svg { width: 20px; height: 20px; color: var(--gold); margin-top: 2px; }
-  .login-card label { display: block; text-align: left; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
-  .login-card input { letter-spacing: normal !important; font-size: 17px !important; text-align: left !important; margin: 0 !important; }
-  .login-card .err { color: var(--red); font-size: 14px; min-height: 20px; margin: 10px 0 0; }
-  .login-card .keep { display: flex; gap: 8px; align-items: center; font-size: 14.5px; font-weight: 500; letter-spacing: normal; text-transform: none; color: var(--text); margin-top: 14px; justify-content: flex-start; }
-  .login-card .keep input { width: 18px; height: 18px; accent-color: var(--leaf); }
-  @media (max-width: 1000px) { .hero-kpi { grid-template-columns: 1fr 1fr; } .period { width: 100%; } }
-  @media (max-width: 560px) {
-    .hero-kpi { grid-template-columns: 1fr; }
-    .o-wrap .kpis > * { min-width: 0; } .o-wrap .kpis .kpi b { font-size: 25px; } .o-wrap .kpis .kpi { padding: 14px; }
-    .period .seg { display: flex; flex-wrap: wrap; width: 100%; border-radius: 18px; }
-    .period .seg button { flex: 1 0 30%; padding: 9px 6px; }
-    .period #xls { width: 100%; justify-content: center; }
-    .stack { gap: 3px; overflow: visible; } .stack .d { flex: 1 1 0; min-width: 0; } .stack .d span { font-size: 10px; } .stack .d span.m { visibility: hidden; }
-  }
-</style>
+<link rel="stylesheet" href="css/app.css?v=5">
+<link rel="stylesheet" href="css/owner.css?v=2">
 </head>
 <body>
 <header class="s-top">
@@ -68,8 +20,13 @@
   <span class="conn" id="conn"></span>
   <button class="btn line sm" id="logout">Sign out</button>
 </header>
-<main class="o-wrap" id="main" hidden></main>
-<script src="js/core.js?v=3"></script>
-<script src="js/owner.js?v=2"></script>
+<main class="o-wrap" id="main" hidden>
+  <nav class="o-tabs" id="otabs" aria-label="Owner sections"></nav>
+  <div id="view"></div>
+</main>
+<script src="js/core.js?v=4"></script>
+<script src="js/owner-expenses.js?v=2"></script>
+<script src="js/owner-loyalty.js?v=3"></script>
+<script src="js/owner.js?v=3"></script>
 </body>
 </html>

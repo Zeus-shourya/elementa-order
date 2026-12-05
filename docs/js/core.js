@@ -70,6 +70,20 @@
     lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
     wa: '<path fill="currentColor" stroke="none" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3Z"/>',
     fire: '<path d="M12 21c4 0 7-2.8 7-7 0-3.6-2.6-6-4-8.5-.5 2.2-1.6 3.4-3 4 .3-2.8-.7-5.6-3-7.5-.2 3.9-4 6.4-4 11 0 4.2 3 8 7 8Z"/>',
+    gift: '<rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7.5M12 8.5V21M12 8.5c-1.5-3.5-5.5-4.5-6-2s3 2 6 2Zm0 0c1.5-3.5 5.5-4.5 6-2s-3 2-6 2Z"/>',
+    bolt: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6Z"/>',
+    home: '<path d="M3.5 11L12 4l8.5 7M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+    wrench: '<path d="M14.5 6.5a4.5 4.5 0 0 0 5.6 5.6L13 19.2a2.3 2.3 0 0 1-3.2-3.2l7.1-7.1a4.5 4.5 0 0 1-2.4-2.4ZM14.5 6.5l2.5-2.5 3 3-2.5 2.5"/>',
+    broom: '<path d="M14 4l6 6M17 7l-6.5 6.5M10.5 13.5c-2.5-1-5 0-6.5 3l-1.5 3.5 3.5-1.5c3-1.5 4-4 3-6.5Z"/>',
+    mega: '<path d="M4 10v4a1 1 0 0 0 1 1h2l8 4.5V4.5L7 9H5a1 1 0 0 0-1 1ZM7 15l1.5 5M18.5 9a3.5 3.5 0 0 1 0 6"/>',
+    wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3.5"/><rect x="4" y="8" width="16.5" height="11.5" rx="2.5"/><path d="M15.5 13.75h2"/>',
+    trash: '<path d="M4.5 7h15M10 11v6M14 11v6M6.5 7l1 13h9l1-13M9.5 7V4.5h5V7"/>',
+    edit: '<path d="M15.5 4.5l4 4L9 19H5v-4Z"/><path d="M13 7l4 4"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    phone: '<path d="M6.5 3.5h3l1.5 4.5-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4.5 1.5v3a2 2 0 0 1-2 2A16.5 16.5 0 0 1 4.5 5.5a2 2 0 0 1 2-2Z"/>',
+    left: '<path d="M14.5 6l-6 6 6 6"/>',
+    right: '<path d="M9.5 6l6 6-6 6"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/>',
   };
   const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
 
@@ -87,7 +101,7 @@
   }
 
   /* ---------- state ---------- */
-  function emptyState() { return { orders: {}, calls: {}, closes: [], menu: {}, count: 0, resetAt: 0 }; }
+  function emptyState() { return { orders: {}, calls: {}, closes: [], menu: {}, loy: [], count: 0, resetAt: 0 }; }
   function reduce(events) {
     let S = emptyState();
     // a 'bulk' event carries several events at once (sample data); expand and re-sort
@@ -124,6 +138,8 @@
           break;
         }
         case 'menu': S.menu[d.item] = { ...(S.menu[d.item] || {}), ...d.set }; break;
+        // Leaf Club loyalty: loy-join, loy-review, loy-stamp, loy-unlock, loy-redeem
+        default: if (String(ev.type).startsWith('loy-')) S.loy.push({ ...d, id: ev.id, ts: ev.ts, type: ev.type });
       }
     }
     return S;
@@ -236,6 +252,26 @@
     clearSample() { archive.save(archive.all().filter(b => !b.sample)); },
   };
 
+  /* ---------- Leaf Club log (staff & owner devices): every loyalty event, kept like the bill archive ---------- */
+  const LOY = 'ef-loy';
+  const loyLog = {
+    enabled: false,
+    all() { return store.get(LOY, []); },
+    save(list) { list.sort((a, b) => a.ts - b.ts); store.set(LOY, list); },
+    capture() {
+      if (!loyLog.enabled) return;
+      let list = loyLog.all();
+      const before = list.length, live = new Set(state.loy.map(e => e.id));
+      if (state.resetAt) list = list.filter(e => e.sample || e.ts >= state.resetAt || live.has(e.id));
+      const have = new Set(list.map(e => e.id));
+      let added = 0;
+      state.loy.forEach(e => { if (!have.has(e.id)) { list.push(e); added++; } });
+      if (added || list.length !== before) loyLog.save(list);
+    },
+    enable() { loyLog.enabled = true; loyLog.capture(); listeners.add(() => loyLog.capture()); },
+    clearSample() { loyLog.save(loyLog.all().filter(e => !e.sample)); },
+  };
+
   /* ---------- sound (kitchen / manager) ---------- */
   let actx = null;
   function unlockSound() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} }
@@ -279,5 +315,5 @@
 
   window.EF = { CFG, $, $$, inr, esc, uid, ago, clock, store, table, icon, loadMenu, liveItems, reduce, tableView,
     emit, on: fn => { listeners.add(fn); return () => listeners.delete(fn); }, get state() { return state; }, get conn() { return conn; },
-    connBadge, toast, chime, unlockSound, staffGate, soundReady: () => !!actx && actx.state === 'running', archive };
+    connBadge, toast, chime, unlockSound, staffGate, soundReady: () => !!actx && actx.state === 'running', archive, loyLog };
 })();

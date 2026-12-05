@@ -21,6 +21,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .muted { color: var(--muted); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1.5px solid transparent; border-radius: 999px; padding: 13px 22px; font-weight: 600; font-size: 15.5px; line-height: 1; transition: transform .25s var(--ease), box-shadow .3s, background-color .3s, opacity .3s; white-space: nowrap; }
 .btn:active { transform: scale(.97); }
+a.btn { text-decoration: none; }
 .btn svg { width: 18px; height: 18px; }
 .btn.gold { background: var(--grad); color: #fff; box-shadow: 0 12px 26px -12px rgba(160, 110, 40, .75); }
 .btn.dark { background: var(--ink); color: #fff; }

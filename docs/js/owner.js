@@ -1,9 +1,13 @@
-/* Owner area: separate login, sales for today / yesterday / week / month / custom, Excel export. */
+/* Owner area: separate login, three tabs.
+   Sales: today / yesterday / week / month / custom with Excel export.
+   Expenses: monthly costs and profit (js/owner-expenses.js). Leaf Club: loyalty members (js/owner-loyalty.js). */
 (async () => {
   const { $, $$, inr, esc, icon, store, CFG } = EF;
   const menu = await EF.loadMenu();
-  EF.archive.enable();
-  const main = $('#main');
+  EF.archive.enable(); EF.loyLog.enable();
+  const main = $('#main'), view = $('#view'), tabsEl = $('#otabs');
+  const TABS = [['sales', 'Sales', 'chart'], ['expenses', 'Expenses', 'wallet'], ['loyalty', 'Leaf Club', 'leaf']];
+  let tab = store.get('ef-o-tab', 'sales'); if (!TABS.some(t => t[0] === tab)) tab = 'sales';
   const catName = id => (menu.categories.find(c => c.id === id) || {}).name || '';
   const PAY = ['Cash', 'UPI', 'Card'];
   const PAYC = { Cash: '#7BAA58', UPI: '#9B7BD8', Card: '#E2B868' };
@@ -22,7 +26,7 @@
     if (sessionStorage.getItem('ef-owner') === CFG.owner.hash || store.get('ef-owner-keep') === CFG.owner.hash) return done();
     const box = document.createElement('div'); box.className = 'gate';
     box.innerHTML = `<form class="gate-card login-card" autocomplete="on"><img src="img/elementa-logo.png" alt="Elementa Farms">
-      <h1>Owner login</h1><p class="muted" style="margin:0">Sales reports and Excel exports. Staff can't open this area.</p>
+      <h1>Owner login</h1><p class="muted" style="margin:0">Sales, expenses, Leaf Club and Excel exports. Staff can't open this area.</p>
       <label for="oid">Owner ID</label><input id="oid" name="username" autocomplete="username" required>
       <label for="opw">Password</label><input id="opw" name="password" type="password" autocomplete="current-password" required>
       <label class="keep"><input type="checkbox" id="okeep"> Keep me signed in on this device</label>
@@ -97,8 +101,8 @@
     const cmax = Math.max(1, ...cols.map(c => c.total));
     const all = EF.archive.all(), since = all.length ? fmtD(new Date(all[0].ts)) : '';
     const hasSample = all.some(b => b.sample);
-    main.hidden = false;
-    main.innerHTML = `
+    view.dataset.tab = 'sales';
+    view.innerHTML = `
       <div class="o-head">
         <div><h2>Sales <em>${esc(period === 'lastmonth' ? label : label.toLowerCase())}</em></h2><p>${fmtD(from)}${multi ? ' – ' + fmtD(to) : ''} · ${R.bills.length} bill${R.bills.length === 1 ? '' : 's'} settled</p></div>
         <div class="period">
@@ -195,14 +199,19 @@
     const kv = [['Total earned', R.total, MONEY, true], ['Cash', R.pay.Cash || 0, MONEY], ['UPI', R.pay.UPI || 0, MONEY], ['Card', R.pay.Card || 0, MONEY],
       ['Number of bills', R.bills.length, '0'], ['Average bill', R.bills.length ? Math.round(R.total / R.bills.length) : 0, MONEY], ['Items sold', R.qty, '0'],
       ['Food & drinks (before GST)', R.sub, MONEY], ['GST collected', R.tax, MONEY], ['Reward points given', R.points, '0']];
+    // expenses dated in this period (from the Expenses tab): profit rows + their own sheet
+    const X = window.EFO_EXP ? EFO_EXP.between(from, to) : [], xTotal = X.reduce((a, x) => a + (+x.amount || 0), 0);
+    if (X.length) [['Expenses in this period', xTotal, MONEY, true], [R.total - xTotal >= 0 ? 'Profit (sales − expenses)' : 'Loss (sales − expenses)', R.total - xTotal, MONEY, true]].forEach(row => kv.push(row));
     kv.forEach(([k, v, f, big], i) => {
       const r = s.getRow(5 + i); r.getCell(1).value = k; r.getCell(2).value = v; r.getCell(2).numFmt = f;
-      r.getCell(1).font = { bold: !!big, color: { argb: INK } }; r.getCell(2).font = { bold: true, size: big ? 14 : 11, color: { argb: big ? 'FF4E7F33' : INK } };
+      r.getCell(1).font = { bold: !!big, color: { argb: INK } };
+      r.getCell(2).font = { bold: true, size: big ? 14 : 11, color: { argb: !big ? INK : i === kv.length - 1 && X.length ? (v >= 0 ? 'FF4E7F33' : 'FFC4513F') : i === 0 ? 'FF4E7F33' : INK } };
       r.getCell(1).border = r.getCell(2).border = { bottom: { style: 'hair', color: { argb: 'FFECE2D3' } } };
     });
-    const dh = s.getRow(17); dh.values = ['Date', 'Bills', 'Cash', 'UPI', 'Card', 'Total']; head(s, dh); s.views = [];
-    R.days.forEach((d, i) => { const r = s.getRow(18 + i); r.values = [xdate(new Date(d.date + 'T00:00').getTime()), d.bills, d.Cash, d.UPI, d.Card, d.total]; r.getCell(1).numFmt = 'dd-mmm-yyyy (ddd)'; [3, 4, 5, 6].forEach(c => r.getCell(c).numFmt = MONEY); });
-    const tr = s.getRow(18 + R.days.length); const last = 17 + R.days.length;
+    const H = 5 + kv.length + 2;
+    const dh = s.getRow(H); dh.values = ['Date', 'Bills', 'Cash', 'UPI', 'Card', 'Total']; head(s, dh); s.views = [];
+    R.days.forEach((d, i) => { const r = s.getRow(H + 1 + i); r.values = [xdate(new Date(d.date + 'T00:00').getTime()), d.bills, d.Cash, d.UPI, d.Card, d.total]; r.getCell(1).numFmt = 'dd-mmm-yyyy (ddd)'; [3, 4, 5, 6].forEach(c => r.getCell(c).numFmt = MONEY); });
+    const tr = s.getRow(H + 1 + R.days.length);
     tr.values = ['Total', R.bills.length, R.pay.Cash || 0, R.pay.UPI || 0, R.pay.Card || 0, R.total];
     tr.font = { bold: true }; [3, 4, 5, 6].forEach(c => tr.getCell(c).numFmt = MONEY);
     tr.eachCell(c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6EFDD' } }; });
@@ -242,17 +251,44 @@
     R.bills.forEach(x => x.items.forEach(l => { const r = o.addRow([xdate(x.ts), xdate(x.ts), x.no, EF.table(x.table)?.name || x.table, l.n, catName(l.c), l.q, l.p, l.q * l.p, x.method]); r.getCell(1).numFmt = 'dd-mmm-yyyy'; r.getCell(2).numFmt = 'h:mm AM/PM'; [8, 9].forEach(c => r.getCell(c).numFmt = MONEY); }));
     o.autoFilter = { from: 'A1', to: 'J1' };
 
-    const buf = await wb.xlsx.writeBuffer();
-    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `Elementa_Sales_${label.replace(/\s+/g, '_')}_${iso(from)}${(to - from) > 36 * 3600e3 ? '_to_' + iso(to) : ''}.xlsx`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    // 6. Expenses in the same period
+    if (X.length) {
+      const e = wb.addWorksheet('Expenses', { properties: { tabColor: { argb: 'FF4E7F33' } } });
+      e.columns = [{ header: 'Date', width: 14 }, { header: 'Category', width: 24 }, { header: 'Expense', width: 36 }, { header: 'Paid by', width: 10 }, { header: 'Type', width: 11 }, { header: 'Note', width: 26 }, { header: 'Amount', width: 13 }];
+      head(e, e.getRow(1));
+      X.forEach(x => { const r = e.addRow([xdate(new Date(x.date + 'T00:00').getTime()), EFO_EXP.cat(x.cat).n, x.desc, x.method, x.kind === 'fixed' ? 'Monthly' : 'One-off', x.note || '', +x.amount]); r.getCell(1).numFmt = 'dd-mmm-yyyy'; r.getCell(7).numFmt = MONEY; });
+      const et = e.addRow(['Total', '', `${X.length} entries`, '', '', '', xTotal]); et.font = { bold: true }; et.getCell(7).numFmt = MONEY;
+      e.autoFilter = { from: 'A1', to: 'G1' };
+    }
+
+    await download(wb, `Elementa_Sales_${label.replace(/\s+/g, '_')}_${iso(from)}${(to - from) > 36 * 3600e3 ? '_to_' + iso(to) : ''}.xlsx`);
     EF.toast(`${icon('check')} Excel downloaded: ${R.bills.length} bill${R.bills.length === 1 ? '' : 's'}, ${inr(R.total)}`, 'ok');
     btn.disabled = false; btn.innerHTML = `${icon('bill')} Download Excel`;
   }
 
-  EF.on(() => { if (!main.hidden && !document.activeElement?.matches('input')) render(); });
-  login(render);
+  async function download(wb, name) {
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  // shared with the Expenses and Leaf Club tabs
+  window.EFO = { compute, loadExcelJS, download, xdate, fmtD, iso, sod };
+
+  /* ---------- tabs ---------- */
+  function show() {
+    main.hidden = false;
+    tabsEl.innerHTML = TABS.map(([k, l, i]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}" aria-current="${tab === k ? 'page' : 'false'}">${icon(i)}<span>${l}</span></button>`).join('');
+    $$('#otabs button').forEach(b => b.onclick = () => { if (tab === b.dataset.t) return; tab = b.dataset.t; store.set('ef-o-tab', tab); show(); window.scrollTo({ top: 0 }); });
+    view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
+    if (tab === 'expenses') EFO_EXP.render(view); else if (tab === 'loyalty') EFO_LOY.render(view); else render();
+  }
+
+  EF.on(() => {
+    if (main.hidden || document.activeElement?.matches('input, select, textarea')) return;
+    if (tab === 'sales') render(); else if (tab === 'loyalty') EFO_LOY.render(view);
+  });
+  login(show);
 })();
