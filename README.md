@@ -80,7 +80,13 @@ sync through BroadcastChannel, and events are kept in localStorage.
   and Clear, Manchow and Hot & Sour soup (250/310), read as **Veg 250 / Chicken 310** (the soup section shows both
   veg and non-veg marks). Confirm with the client.
 - "On MRP" drinks (cans, Red Bull, Monster, water…) carry placeholder MRPs; the manager sets the real ones in Menu control.
-- No dish photos yet: each dish shows its section's icon until the client's photos arrive (`img` field, file in `docs/img/`).
+- Dish photos (Dec 2026): every dish has `img: "menu/<id>.webp"` (800×600 WebP in `docs/img/menu/`). They are
+  free-licence photos (CC0, CC BY, CC BY-SA, public domain) from Wikimedia Commons and Openverse, each checked by
+  eye and by its title against the dish name (never a meat photo on a veg dish), then cropped to 4:3 and given one
+  Elementa grade: levelled exposure, warm golden light, cream highlights, soft forest-green shadows, gentle vignette.
+  Attribution for every photo is on `docs/credits.html` (linked from the menu footer); keep it when photos change.
+  66 dishes use the closest available photo rather than the exact dish (for example tofu for some paneer
+  starters); swap in the client's own photos when they arrive: same file name, or remove `img` to show the icon tile.
 
 ## Edit
 - Menu: `docs/data/menu.json` (see above); prices, sold out and today's special can also be changed live from

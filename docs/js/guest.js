@@ -61,7 +61,7 @@
       <nav class="g-cats" aria-label="Menu sections">${specials.length ? `<button data-cat="special">${icon('star')}Today's special</button>` : ''}${cats.map(c => `<button data-cat="${c.id}">${icon(c.icon)}${esc(c.name)}</button>`).join('')}</nav>
       ${specials.length ? section('special', "Today's special", specials) : ''}
       ${cats.map(c => section(c.id, c.name, all.filter(i => i.cat === c.id))).join('') || '<p class="empty">No dishes match your search.</p>'}
-      <p class="muted" style="text-align:center;font-size:13px;margin:26px 16px 0">Prices in ₹. GST as applicable (5%) added at billing. Drinks marked MRP are charged at MRP.</p>`;
+      <p class="muted" style="text-align:center;font-size:13px;margin:26px 16px 0">Prices in ₹. GST as applicable (5%) added at billing. Drinks marked MRP are charged at MRP.<br>Photos show each dish as commonly served · <a href="credits.html" style="color:inherit">Photo credits</a></p>`;
     bars();
     wireMenu();
   }
