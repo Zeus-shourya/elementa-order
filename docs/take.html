@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFCF7">
+<title>Take an order · Elementa Farms</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=6">
+<link rel="stylesheet" href="css/staff-order.css?v=3">
+<style>
+  body { background: radial-gradient(circle at 8% 0%, #FBEED7, transparent 40%), radial-gradient(circle at 96% 100%, #E3EDD8, transparent 42%), var(--bg); min-height: 100svh; }
+  .t-wrap { max-width: 1240px; margin: 0 auto; padding: 20px 22px 40px; }
+  @media (max-width: 560px) { .t-wrap { padding: 14px 14px 28px; } }
+</style>
+</head>
+<body>
+<header class="s-top">
+  <a href="staff.html"><img src="img/elementa-logo.png" alt="Elementa Farms"></a>
+  <h1>Take order</h1>
+  <span class="sp"></span>
+  <span class="conn" id="conn"></span>
+</header>
+<main class="t-wrap" id="main"></main>
+<script src="js/core.js?v=4"></script>
+<script src="js/staff-order.js?v=1"></script>
+<script>
+  EF.connBadge(document.getElementById('conn'));
+  EF.staffGate(() => EFS.mount(document.getElementById('main'), { page: true, who: 'Staff' }));
+</script>
+</body>
+</html>

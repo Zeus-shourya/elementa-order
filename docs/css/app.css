@@ -326,3 +326,6 @@ a.btn { text-decoration: none; }
 @media print { .no-print { display: none !important; } }
 .modal .veil { z-index: 0; } .modal .mc { z-index: 1; }
 .guest .toasts { top: 64px; bottom: auto; }
+/* tag for orders taken by staff (kitchen, guest, manager) */
+.src-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6A4CA8; background: #EFE6FA; padding: 3px 8px; border-radius: 999px; vertical-align: middle; }
+.src-tag svg { width: 12px; height: 12px; }

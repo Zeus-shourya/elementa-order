@@ -25,7 +25,7 @@
         ? `<button class="btn leaf" data-s="ready" data-o="${o.id}">${icon('bell')} Mark ready</button>`
         : `<button class="btn dark" data-s="served" data-o="${o.id}">${icon('check')} Served</button>`;
     return `<article class="ticket ${fresh.has(o.id) ? 'fresh' : ''}">
-      <div class="th"><div><b>${esc(EF.table(o.table)?.name || 'Table ' + o.table)}</b><small>#${o.no} · ${esc(o.area || '')} · ${EF.clock(o.ts)}</small></div><span class="timer ${late}">${m} min</span></div>
+      <div class="th"><div><b>${esc(EF.table(o.table)?.name || 'Table ' + o.table)}</b><small>#${o.no} · ${esc(o.area || '')} · ${EF.clock(o.ts)}</small>${o.by === 'staff' ? `<span class="src-tag">${icon('user')} Staff order</span>` : ''}</div><span class="timer ${late}">${m} min</span></div>
       <ul>${o.items.map((l, i) => `<li class="${t.includes(i) ? 'done' : ''}" data-tick="${o.id}:${i}"><span class="q">${l.q}×</span><span class="it">${esc(l.n)}${l.o ? `<small>${esc(l.o)}</small>` : ''}${l.note ? `<em>“${esc(l.note)}”</em>` : ''}</span><span class="veg ${l.v ? '' : 'non'}"></span></li>`).join('')}</ul>
       ${o.note ? `<div class="tn">${icon('bell')} ${esc(o.note)}</div>` : ''}
       <div class="tf">${act}</div></article>`;

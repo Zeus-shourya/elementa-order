@@ -224,7 +224,7 @@
       <button class="btn line sm" data-go="menu" style="margin:6px 0 14px">${icon('back')} Back to menu</button>
       ${os.slice().reverse().map(o => {
         const idx = STEPS.findIndex(s => s[0] === o.status);
-        return `<div class="track-card"><div class="hd"><h2>Order #${o.no}</h2><span>${EF.clock(o.ts)}</span></div>
+        return `<div class="track-card"><div class="hd"><h2>Order #${o.no}${o.by === 'staff' ? ` <span class="src-tag">${icon('user')} Added by staff</span>` : ''}</h2><span>${EF.clock(o.ts)}</span></div>
           <div class="steps4">${STEPS.map((s, i) => `<div class="${i < idx ? 'done' : i === idx ? 'now' : ''}"><i>${icon(s[2])}</i>${s[1]}</div>`).join('')}</div>
           <div class="bar"><i style="width:${((idx + 1) / STEPS.length) * 100}%"></i></div>
           <p style="margin:0 0 10px;font-weight:600;color:var(--ink)">${statusLabel(o.status)}</p>

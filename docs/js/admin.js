@@ -5,7 +5,7 @@
   EF.archive.enable(); EF.loyLog.enable();   // keep every settled bill on this device for the owner's reports
   const main = $('#main'), modal = $('#modal');
   let view = store.get('ef-m-view', 'tables'), orderFilter = 'all', soundOn = store.get('ef-m-sound', true);
-  const NAV = { tables: ['table', 'Live tables'], orders: ['bill', 'All orders'], menu: ['dish', 'Menu control'], report: ['chart', "Today's report"], qr: ['qr', 'Table QR codes'], settings: ['gear', 'Demo tools'] };
+  const NAV = { tables: ['table', 'Live tables'], take: ['plus', 'Take order'], orders: ['bill', 'All orders'], menu: ['dish', 'Menu control'], report: ['chart', "Today's report"], qr: ['qr', 'Table QR codes'], settings: ['gear', 'Demo tools'] };
   const seenCalls = new Set(Object.keys(EF.state.calls));
   const seenOrders = new Set(Object.keys(EF.state.orders));
 
@@ -27,21 +27,28 @@
 
   function render() {
     nav();
-    ({ tables, orders, menu: menuView, report, qr, settings })[view]();
+    main.onclick = main.onchange = main.oninput = null;
+    ({ tables, take, orders, menu: menuView, report, qr, settings })[view]();
   }
+
+  /* ---------- take an order (guest ordered with the manager / a waiter) ---------- */
+  let takeTable = null;
+  function take() { EFS.mount(main, { who: 'Manager', table: takeTable, onDone: tid => { takeTable = null; view = 'tables'; store.set('ef-m-view', view); render(); flash(tid); }, onBack: () => { takeTable = null; view = 'tables'; store.set('ef-m-view', view); render(); }, backLabel: 'Live tables' }); takeTable = null; }
+  function openTake(tid) { closeModal(); takeTable = tid || null; view = 'take'; store.set('ef-m-view', view); render(); scrollTo({ top: 0 }); }
+  function flash(tid) { const c = $(`.tcard[data-tid="${tid}"]`); if (c) { c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 2400); } }
 
   /* ---------- live tables ---------- */
   function tables() {
     const S = EF.state;
-    main.innerHTML = `<h2>Live tables</h2><p class="sub">Every table updates live. Bill requests from guests flash red here.</p>
+    main.innerHTML = `<div class="lt-head"><div><h2>Live tables</h2><p class="sub">Every table updates live. Bill requests from guests flash red here.</p></div><button class="btn gold" data-take="">${icon('plus')} Take an order</button></div>
       <div class="tables">${CFG.tables.map(t => {
         const v = EF.tableView(S, t.id);
         const state = !v.busy ? '<span class="free">Free</span>' : v.billAsked ? '<span class="pill new">Bill requested</span>' : v.ready ? '<span class="pill ready">Food ready</span>' : v.cooking ? '<span class="pill accepted">Cooking</span>' : '<span class="pill served">Served</span>';
-        return `<div class="tcard ${v.busy ? 'busy' : ''} ${v.billAsked ? 'alert' : ''}">
+        return `<div class="tcard ${v.busy ? 'busy' : ''} ${v.billAsked ? 'alert' : ''}" data-tid="${t.id}">
           <div class="tt"><div><h3>${esc(t.name)}</h3><span class="area">${esc(t.area)}</span></div>${state}</div>
           <div class="amt">${v.busy ? inr(v.total) : '—'}</div>
           <div class="meta">${v.busy ? `${v.orders.length} order${v.orders.length > 1 ? 's' : ''} · since ${EF.clock(v.orders[0].ts)}${v.name ? ' · ' + esc(v.name) : ''}` : 'Waiting for guests'}</div>
-          <div class="acts">${v.busy ? `<button class="btn ${v.billAsked ? 'gold' : 'line'} sm" data-bill="${t.id}">${icon('bill')} ${v.billAsked ? 'Prepare bill' : 'View bill'}</button>` : `<a class="btn line sm" href="./?t=${t.id}&k=${t.key}" target="_blank" rel="noopener">${icon('qr')} Open guest menu</a>`}</div>
+          <div class="acts">${v.busy ? `<button class="btn ${v.billAsked ? 'gold' : 'line'} sm" data-bill="${t.id}">${icon('bill')} ${v.billAsked ? 'Prepare bill' : 'View bill'}</button><button class="btn leaf sm" data-take="${t.id}">${icon('plus')} Add items</button>` : `<button class="btn leaf sm" data-take="${t.id}">${icon('plus')} Take order</button><a class="btn line sm" href="./?t=${t.id}&k=${t.key}" target="_blank" rel="noopener">${icon('qr')} Guest menu</a>`}</div>
         </div>`;
       }).join('')}</div>`;
   }
@@ -60,12 +67,14 @@
       ${Object.values(lines).map(l => `<div class="oline"><span>${l.q} × ${esc(l.n)}${l.o ? `<small>${esc(l.o)}</small>` : ''}</span><b>${inr(l.p * l.q)}</b></div>`).join('')}
       <div class="totals"><div><span>Items</span><span>${inr(v.sub)}</span></div><div><span>GST (5%)</span><span>${inr(v.tax)}</span></div><div class="grand"><span>Total</span><span>${inr(v.total)}</span></div></div>
       ${v.phone ? `<div class="perk">${icon('star')}<span>${pts} Elementa Rewards points will be added for ${esc(v.phone)}.</span></div>` : ''}
-      ${wa ? `<a class="btn leaf block" style="margin-top:14px" href="${wa}" target="_blank" rel="noopener">${icon('wa')} Send bill on WhatsApp</a>` : ''}
+      <button class="btn line block" style="margin-top:14px" data-take="${tid}">${icon('plus')} Add more items to this bill</button>
+      ${wa ? `<a class="btn leaf block" style="margin-top:10px" href="${wa}" target="_blank" rel="noopener">${icon('wa')} Send bill on WhatsApp</a>` : ''}
       <p class="opt-h" style="margin:18px 0 10px;font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)">Mark as paid</p>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${['Cash', 'UPI', 'Card'].map(m => `<button class="btn gold" data-pay="${m}">${m}</button>`).join('')}</div>
     </div></div>`;
     modal.onclick = e => {
       if (e.target.closest('[data-close]')) return closeModal();
+      const tk = e.target.closest('[data-take]'); if (tk) return openTake(tid);
       const p = e.target.closest('[data-pay]');
       if (p) {
         emit('close', { table: tid, sid: v.sid, method: p.dataset.pay, phone: v.phone, points: pts });
@@ -81,10 +90,10 @@
     let list = Object.values(EF.state.orders).sort((a, b) => b.ts - a.ts);
     if (orderFilter === 'active') list = list.filter(o => !o.closed && o.status !== 'cancelled');
     if (orderFilter === 'paid') list = list.filter(o => o.closed);
-    main.innerHTML = `<h2>All orders</h2><p class="sub">Every order placed today from the table QR codes.</p>
+    main.innerHTML = `<h2>All orders</h2><p class="sub">Every order placed today, from the table QR codes and from staff.</p>
       <div class="seg" id="of" style="margin-bottom:16px">${[['all', 'All'], ['active', 'Active'], ['paid', 'Paid']].map(([k, l]) => `<button data-f="${k}" class="${orderFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="panel" style="overflow:auto"><table class="tlist"><thead><tr><th>#</th><th>Time</th><th>Table</th><th>Items</th><th>Total</th><th>Status</th></tr></thead><tbody>
-      ${list.map(o => `<tr><td><b>#${o.no}</b></td><td>${EF.clock(o.ts)}</td><td>${esc(EF.table(o.table)?.name || '')}</td>
+      ${list.map(o => `<tr><td><b>#${o.no}</b></td><td>${EF.clock(o.ts)}</td><td>${esc(EF.table(o.table)?.name || '')}${o.by === 'staff' ? `<br><span class="src-tag">${icon('user')} Staff</span>` : ''}</td>
         <td>${o.items.map(l => `${l.q}× ${esc(l.n)}`).join(', ')}</td><td><b>${inr(o.total)}</b></td>
         <td>${o.closed ? '<span class="pill paid">Paid</span>' : `<span class="pill ${o.status}">${({ new: 'New', accepted: 'Cooking', ready: 'Ready', served: 'Served', cancelled: 'Rejected' })[o.status]}</span>`}</td></tr>`).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">No orders yet. Scan a table QR to place one.</td></tr>'}
       </tbody></table></div>`;
@@ -197,11 +206,16 @@
       seenCalls.add(ev.id);
       if (ev.d.kind === 'bill') { if (soundOn) EF.chime('bill'); EF.toast(`${icon('bill')} ${esc(EF.table(ev.d.table).name)} asked for the bill`); }
     }
-    if (ev.type === 'order' && !seenOrders.has(ev.d.id)) { seenOrders.add(ev.d.id); EF.toast(`${icon('chef')} New order from ${esc(EF.table(ev.d.table).name)}`); }
+    if (ev.type === 'order' && !seenOrders.has(ev.d.id)) { seenOrders.add(ev.d.id); if (ev.d.by !== 'staff') EF.toast(`${icon('chef')} New order from ${esc(EF.table(ev.d.table).name)}`); }
     if (modal.innerHTML) { const m = $('.mc h2', modal); const tid = m ? CFG.tables.find(t => m.textContent.startsWith(t.name))?.id : null; if (tid && EF.tableView(S, tid).busy) billModal(tid); else closeModal(); }
-    if (!(view === 'menu' && document.activeElement && document.activeElement.matches('input'))) render();
+    if (view === 'take') nav();   // the order screen updates itself; re-rendering would lose what staff are typing
+    else if (!(view === 'menu' && document.activeElement && document.activeElement.matches('input'))) render();
   });
-  main.addEventListener('click', e => { const b = e.target.closest('[data-bill]'); if (b) billModal(+b.dataset.bill); });
+  main.addEventListener('click', e => {
+    if (view === 'take') return;
+    const b = e.target.closest('[data-bill]'); if (b) billModal(+b.dataset.bill);
+    const tk = e.target.closest('[data-take]'); if (tk) openTake(+tk.dataset.take || null);
+  });
   setInterval(() => { if (view === 'tables') render(); }, 30000);
 
   EF.staffGate(render);

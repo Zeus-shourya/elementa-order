@@ -9,7 +9,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=5">
+<link rel="stylesheet" href="css/app.css?v=6">
 <style>
   body { background: radial-gradient(circle at 10% 0%, #FBEED7, transparent 45%), radial-gradient(circle at 95% 100%, #E3EDD8, transparent 45%), var(--bg); min-height: 100svh; }
   .hub header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -20,6 +20,9 @@
   .flow div { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px; font-size: 14.5px; }
   .flow b { display: block; font-family: var(--serif); font-size: 18px; color: var(--ink); margin-bottom: 2px; }
   @media (max-width: 800px) { .flow { grid-template-columns: 1fr 1fr; } }
+  .hub .cards { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 1000px) { .hub .cards { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .hub .cards { grid-template-columns: 1fr; } }
   .leafc { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 16px; padding: 20px 22px; border-radius: 24px; color: #F4E5C6; position: relative; overflow: hidden;
            background: radial-gradient(circle at 92% 0%, rgba(216,178,109,.38), transparent 42%), radial-gradient(circle at 0% 100%, rgba(123,170,88,.3), transparent 50%), linear-gradient(145deg, #2B5638, #1E3D2A 60%, #183222); box-shadow: var(--shadow); }
   .leafc .lv { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: rgba(232,197,126,.16); color: #E8C57E; flex: none; animation: sway 3.2s ease-in-out infinite; }
@@ -41,6 +44,7 @@
   <div class="cards">
     <a class="c" href="kitchen.html"><i id="i1"></i><h3>Kitchen display</h3><p>New orders with a chime. Accept, cook, mark ready.</p></a>
     <a class="c" href="admin.html"><i id="i2"></i><h3>Manager</h3><p>Live tables, bills, menu control and today's report.</p></a>
+    <a class="c" href="take.html"><i id="i6" style="background:var(--sage);color:var(--leaf)"></i><h3>Take an order</h3><p>Guest ordered by talking to you? Pick the table, add the dishes, send to the kitchen.</p></a>
     <a class="c" href="tables.html"><i id="i3"></i><h3>Table QR codes</h3><p>Print-ready table tents for all 6 tables.</p></a>
   </div>
   <a class="c" href="owner.html" style="display:flex;align-items:center;gap:16px;margin-top:16px"><i id="i4" style="margin:0;background:#E9E4F7;color:#5B4A9A"></i><div><h3 style="margin:0">Owner login</h3><p>Separate login for the owner: sales with cash / UPI / card, monthly expenses and salaries, profit, Leaf Club members, and Excel exports.</p></div></a>
@@ -63,6 +67,7 @@
   document.getElementById('i2').innerHTML = EF.icon('chart');
   document.getElementById('i3').innerHTML = EF.icon('qr');
   document.getElementById('i4').innerHTML = EF.icon('lock');
+  document.getElementById('i6').innerHTML = EF.icon('plus');
   document.getElementById('i5').innerHTML = EF.icon('leaf');
   document.getElementById('guests').innerHTML = EF.CFG.tables.map(t => `<a href="./?t=${t.id}&k=${t.key}" target="_blank" rel="noopener">${t.name}<br><small class="muted" style="font-weight:500">${t.area}</small></a>`).join('');
   document.querySelector('.hub p.muted:last-child').textContent = `Demo with a sample menu · staff PIN ${EF.CFG.pin} · Built by Navera Marketing`;

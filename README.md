@@ -9,7 +9,8 @@ Live demo: https://zeus-shourya.github.io/elementa-order/staff.html (staff PIN 2
 |---|---|---|
 | Guest menu & ordering | `docs/index.html?t=N&k=KEY` (opened by the table QR) | guests |
 | Kitchen display | `docs/kitchen.html` | kitchen tablet |
-| Manager | `docs/admin.html` (live tables & billing, all orders, menu control, today's report, QR codes, demo tools) | counter / owner |
+| Manager | `docs/admin.html` (live tables & billing, **Take order**, all orders, menu control, today's report, QR codes, demo tools) | counter / owner |
+| Take an order (staff) | `docs/take.html` (phone page, staff PIN) and the Manager's "Take order" tab | manager / waiter |
 | Owner (separate login) | `docs/owner.html`: tabs **Sales** (today / week / month / custom, cash-UPI-card, Excel), **Expenses** (monthly costs, salaries, profit, Excel), **Leaf Club** (members, Excel) | owner |
 | Leaf Club (guest loyalty) | `docs/loyalty.html` (opened by the Leaf Club QR; `?demo=1` adds a demo bar) | guests |
 | Staff home | `docs/staff.html` | staff |
@@ -17,6 +18,13 @@ Live demo: https://zeus-shourya.github.io/elementa-order/staff.html (staff PIN 2
 | Printable Leaf Club QR | `docs/loyalty-qr.html` → `Elementa_Leaf_Club_QR.pdf`, `qr-cards/Leaf-Club-*.png` (A4 poster + A6 table cards) | print |
 
 No waiter app (by request): bill requests go to the Manager screen.
+
+## Take an order (staff)
+For guests who order by talking to the manager or a waiter instead of scanning. Pick the table, add dishes (search,
+categories, tap the name for spice / extras / note), optional guest name + mobile (for reward points), then
+**Send to kitchen** (kitchen ticket tagged "Staff order") or **Already served** (skips the kitchen, straight on the
+bill). It is an ordinary `order` event with `by: 'staff'`, joined to the table's open bill (same `sid`), so the bill,
+the guest's phone, reports and the owner's Excel all include it. Code: `docs/js/staff-order.js` + `css/staff-order.css`.
 
 ## Leaf Club (loyalty)
 - Guest scans the Leaf Club QR → step 1 "Rate us on Google" (opens `reviewUrl`; "Already reviewed? Skip" link,
