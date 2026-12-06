@@ -9,7 +9,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=6">
+<link rel="stylesheet" href="css/app.css?v=7">
 <style>
   body { background: radial-gradient(circle at 10% 0%, #FBEED7, transparent 45%), radial-gradient(circle at 95% 100%, #E3EDD8, transparent 45%), var(--bg); min-height: 100svh; }
   .hub header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -58,9 +58,9 @@
   <div class="guests" id="guests"></div>
   <h2>How an order flows</h2>
   <div class="flow"><div><b>1 · Scan</b>Guest scans the table QR. The menu opens, no app needed.</div><div><b>2 · Order</b>Spice level, add-ons and notes, sent to the kitchen.</div><div><b>3 · Cook</b>Kitchen accepts and marks ready; the guest sees it live.</div><div><b>4 · Pay</b>Guest asks for the bill; the manager settles it and adds reward points.</div></div>
-  <p class="muted" style="margin-top:30px;font-size:13.5px">Demo with a sample menu · staff PIN ${'2026'} · Built by Navera Marketing</p>
+  <p class="muted" style="margin-top:30px;font-size:13.5px">Demo with the Elementa Dining In menu · staff PIN ${'2026'} · Built by Navera Marketing</p>
 </div>
-<script src="js/core.js?v=4"></script>
+<script src="js/core.js?v=5"></script>
 <script>
   EF.connBadge(document.getElementById('conn'));
   document.getElementById('i1').innerHTML = EF.icon('chef');
@@ -70,7 +70,7 @@
   document.getElementById('i6').innerHTML = EF.icon('plus');
   document.getElementById('i5').innerHTML = EF.icon('leaf');
   document.getElementById('guests').innerHTML = EF.CFG.tables.map(t => `<a href="./?t=${t.id}&k=${t.key}" target="_blank" rel="noopener">${t.name}<br><small class="muted" style="font-weight:500">${t.area}</small></a>`).join('');
-  document.querySelector('.hub p.muted:last-child').textContent = `Demo with a sample menu · staff PIN ${EF.CFG.pin} · Built by Navera Marketing`;
+  document.querySelector('.hub p.muted:last-child').textContent = `Demo with the Elementa Dining In menu · staff PIN ${EF.CFG.pin} · Built by Navera Marketing`;
 </script>
 </body>
 </html>

@@ -101,15 +101,30 @@
   }
 
   /* ---------- menu control ---------- */
+  let mq = '', mcat = 'all';
   function menuView() {
     const items = EF.liveItems(EF.state);
+    const nOut = items.filter(i => i.avail === false).length, nSp = items.filter(i => i.special).length;
+    const opt = (v, label) => `<option value="${v}" ${mcat === v ? 'selected' : ''}>${esc(label)}</option>`;
     main.innerHTML = `<h2>Menu control</h2><p class="sub">Changes reach every guest's phone instantly. ${esc(menu.note)}</p>
-      ${menu.categories.map(c => `<div class="panel" style="margin-bottom:14px"><h3>${esc(c.name)}</h3>
-        ${items.filter(i => i.cat === c.id).map(i => `<div class="mrow"><span class="veg ${i.veg ? '' : 'non'}"></span>
-          <div class="nm">${esc(i.name)}</div>
+      <div class="mtools"><label class="mfind">${icon('search')}<input type="search" id="mq" placeholder="Search ${items.length} dishes" value="${esc(mq)}" aria-label="Search dishes" autocomplete="off"></label>
+        <select id="mcat" aria-label="Menu section">${opt('all', `All sections (${items.length})`)}${opt('out', `Sold out (${nOut})`)}${opt('special', `Today's special (${nSp})`)}${menu.categories.map(c => opt(c.id, `${c.name} (${items.filter(i => i.cat === c.id).length})`)).join('')}</select></div>
+      <div id="mlist"></div>`;
+    const row = i => `<div class="mrow"><span class="veg ${i.veg ? '' : 'non'}"></span>
+          <div class="nm">${esc(i.name)}${i.mrp ? '<small>MRP</small>' : ''}${i.pick ? `<small>${i.pick.opts.length} styles</small>` : ''}</div>
           <input type="number" min="0" step="1" value="${i.price}" data-price="${i.id}" aria-label="Price of ${esc(i.name)}">
           <button class="sw2 c4 ${i.avail === false ? '' : 'on'}" data-avail="${i.id}"><i></i>${i.avail === false ? 'Sold out' : 'Available'}</button>
-          <button class="sw2 sp c5 ${i.special ? 'on' : ''}" data-special="${i.id}"><i></i>Special</button></div>`).join('')}</div>`).join('')}`;
+          <button class="sw2 sp c5 ${i.special ? 'on' : ''}" data-special="${i.id}"><i></i>Special</button></div>`;
+    const paint = () => {
+      const q = mq.toLowerCase();
+      const show = i => (mcat === 'all' || (mcat === 'out' ? i.avail === false : mcat === 'special' ? i.special : i.cat === mcat)) && (!q || `${i.name} ${i.desc || ''}`.toLowerCase().includes(q));
+      const groups = menu.categories.map(c => [c, items.filter(i => i.cat === c.id && show(i))]).filter(g => g[1].length);
+      $('#mlist').innerHTML = groups.map(([c, list]) => `<div class="panel" style="margin-bottom:14px"><h3>${esc(c.name)} <small class="muted">${list.length}</small></h3>${list.map(row).join('')}</div>`).join('')
+        || `<div class="panel"><p class="muted" style="margin:0">${mcat === 'out' ? 'Nothing is sold out.' : mcat === 'special' ? 'No special picked for today. Switch on "Special" next to a dish.' : 'No dish matches your search.'}</p></div>`;
+    };
+    paint();
+    $('#mq').oninput = e => { mq = e.target.value.trim(); paint(); };
+    $('#mcat').onchange = e => { mcat = e.target.value; paint(); };
     main.onchange = e => { const p = e.target.closest('[data-price]'); if (p && +p.value > 0) { emit('menu', { item: p.dataset.price, set: { price: Math.round(+p.value) } }); EF.toast(`${icon('check')} Price updated`, 'ok'); } };
     main.onclick = e => {
       const a = e.target.closest('[data-avail]'), s = e.target.closest('[data-special]');
@@ -176,7 +191,7 @@
     const now = Date.now(), d0 = new Date(); d0.setHours(12, 0, 0, 0);
     let start = d0.getTime(); if (now - start < 3 * 3600e3) start = now - 8 * 3600e3;
     const pick = a => a[Math.floor(Math.random() * a.length)];
-    const pool = menu.items.filter(i => i.cat !== 'breads');
+    const pool = menu.items.filter(i => !['breads', 'cakes'].includes(i.cat) && !i.mrp);
     const sub = [], n = 14;
     // busier at lunch (1-3 pm) and dinner (7-10 pm), like a real day
     const peaks = [13.2, 13.8, 14.4, 19.4, 20.1, 20.6, 21.2];

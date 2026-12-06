@@ -13,7 +13,6 @@
 
   const menu = await EF.loadMenu();
   const SPICE = ['Mild', 'Medium', 'Hot'];
-  const CAT_TONE = { starters: 'c2', mains: '', breads: '', platters: 'c1', cafe: 'c3', pizza: 'c2', desserts: 'c3', drinks: 'c1' };
   const catOf = id => menu.categories.find(c => c.id === id) || {};
   let sid = store.get(`ef-sid-${T.id}`) || null;
   let cart = store.get(`ef-cart-${T.id}`, []);
@@ -25,8 +24,8 @@
   const itemById = id => items().find(i => i.id === id);
   const photo = (it, big) => it.img
     ? `<div class="ph"><img src="img/${it.img}" alt="${esc(it.name)}" loading="lazy" style="object-position:${it.imgPos || 'center'}"></div>`
-    : `<div class="ph ${CAT_TONE[it.cat] || ''}">${icon(catOf(it.cat).icon || 'dish')}</div>`;
-  const lineKey = l => [l.i, l.o.spice || '', (l.o.add || []).join('+'), l.note || ''].join('|');
+    : `<div class="ph ${catOf(it.cat).tone || ''}">${icon(catOf(it.cat).icon || 'dish')}</div>`;
+  const lineKey = l => [l.i, l.o.pick || '', l.o.spice || '', (l.o.add || []).join('+'), l.note || ''].join('|');
   const lineUnit = l => l.p + (l.o.addP || 0);
   const cartQty = id => cart.filter(l => l.i === id).reduce((s, l) => s + l.q, 0);
   const cartSub = () => cart.reduce((s, l) => s + lineUnit(l) * l.q, 0);
@@ -52,7 +51,7 @@
   }
 
   function renderMenu() {
-    const all = items().filter(i => (!vegOnly || i.veg) && (!query || (i.name + ' ' + i.desc).toLowerCase().includes(query)));
+    const all = items().filter(i => (!vegOnly || i.veg) && (!query || [i.name, i.desc, ...(i.tags || [])].join(' ').toLowerCase().includes(query)));
     const cats = menu.categories.filter(c => all.some(i => i.cat === c.id));
     const specials = all.filter(i => i.special && i.avail !== false);
     app.innerHTML = head() + `
@@ -62,7 +61,7 @@
       <nav class="g-cats" aria-label="Menu sections">${specials.length ? `<button data-cat="special">${icon('star')}Today's special</button>` : ''}${cats.map(c => `<button data-cat="${c.id}">${icon(c.icon)}${esc(c.name)}</button>`).join('')}</nav>
       ${specials.length ? section('special', "Today's special", specials) : ''}
       ${cats.map(c => section(c.id, c.name, all.filter(i => i.cat === c.id))).join('') || '<p class="empty">No dishes match your search.</p>'}
-      <p class="muted" style="text-align:center;font-size:13px;margin:26px 16px 0">Prices in ₹. 5% GST added at billing. Sample menu for demonstration.</p>`;
+      <p class="muted" style="text-align:center;font-size:13px;margin:26px 16px 0">Prices in ₹. GST as applicable (5%) added at billing. Drinks marked MRP are charged at MRP.</p>`;
     bars();
     wireMenu();
   }
@@ -73,7 +72,7 @@
   function itemRow(it) {
     const q = cartQty(it.id), out = it.avail === false;
     const base = menu.items.find(m => m.id === it.id);
-    const priceTxt = base && base.price !== it.price ? `<s>${inr(base.price)}</s>${inr(it.price)}` : inr(it.price);
+    const priceTxt = (base && base.price !== it.price ? `<s>${inr(base.price)}</s>${inr(it.price)}` : inr(it.price)) + (it.mrp ? ' <small class="mrp">MRP</small>' : '');
     const ctl = out ? `<span class="sold">Sold out</span>`
       : q ? `<div class="stepper"><button data-dec="${it.id}" aria-label="Remove one">${icon('minus')}</button><b>${q}</b><button data-add="${it.id}" aria-label="Add one">${icon('plus')}</button></div>`
       : `<button class="addbtn" data-add="${it.id}">ADD ${icon('plus')}</button>`;
@@ -125,12 +124,13 @@
 
   function openItem(id) {
     const it = itemById(id); if (!it || it.avail === false) return;
-    const sel = { spice: it.spice ? 'Medium' : '', add: new Set(), note: '', q: 1 };
+    const sel = { pick: it.pick ? it.pick.opts[0] : '', spice: it.spice ? 'Medium' : '', add: new Set(), note: '', q: 1 };
     const price = () => (it.price + [...sel.add].reduce((s, a) => s + (it.addons.find(x => x.id === a) || {}).price, 0)) * sel.q;
     openSheet(`<div class="grab"></div><button class="x" data-x aria-label="Close">${icon('close')}</button>
       <div class="pic">${photo(it, true)}</div>
       <div class="body"><h2><span class="veg ${it.veg ? '' : 'non'}"></span>${esc(it.name)}</h2>
         <p class="desc">${esc(it.desc)}</p><p style="margin:8px 0 0;font-weight:600;color:var(--ink)">${inr(it.price)}</p>
+        ${it.pick ? `<div class="opt-h">${esc(it.pick.label || 'Choose one')}</div><div class="chips" data-pick>${it.pick.opts.map(s => `<button type="button" data-v="${esc(s)}" class="${s === sel.pick ? 'on' : ''}">${esc(s)}</button>`).join('')}</div>` : ''}
         ${it.spice ? `<div class="opt-h">Spice level</div><div class="chips" data-spice>${SPICE.map((s, i) => `<button type="button" data-v="${s}" class="${s === sel.spice ? 'on' : ''}">${s} <span class="f">${'🌶'.repeat(i + 1)}</span></button>`).join('')}</div>` : ''}
         ${(it.addons || []).length ? `<div class="opt-h">Add extra</div><div class="adds">${it.addons.map(a => `<label><input type="checkbox" value="${a.id}"><span>${esc(a.name)}</span><b>+${inr(a.price)}</b></label>`).join('')}</div>` : ''}
         <div class="opt-h">Note for the chef</div><textarea class="note" placeholder="e.g. less oil, no onion"></textarea>
@@ -138,13 +138,14 @@
       <div class="sheet-foot"><div class="qty"><button type="button" data-q="-1" aria-label="Less">${icon('minus')}</button><b>1</b><button type="button" data-q="1" aria-label="More">${icon('plus')}</button></div>
         <button class="btn gold" data-addcart>Add · <span data-price>${inr(price())}</span></button></div>`);
     const paint = () => { $('[data-price]', sheet).textContent = inr(price()); $('.qty b', sheet).textContent = sel.q; };
+    $$('[data-pick] button', sheet).forEach(b => b.onclick = () => { sel.pick = b.dataset.v; $$('[data-pick] button', sheet).forEach(x => x.classList.toggle('on', x === b)); });
     $$('[data-spice] button', sheet).forEach(b => b.onclick = () => { sel.spice = b.dataset.v; $$('[data-spice] button', sheet).forEach(x => x.classList.toggle('on', x === b)); });
     $$('.adds input', sheet).forEach(c => c.onchange = () => { c.checked ? sel.add.add(c.value) : sel.add.delete(c.value); paint(); });
     $$('[data-q]', sheet).forEach(b => b.onclick = () => { sel.q = Math.max(1, Math.min(20, sel.q + +b.dataset.q)); paint(); });
     $('[data-x]', sheet).onclick = closeSheet;
     $('[data-addcart]', sheet).onclick = () => {
       const adds = (it.addons || []).filter(a => sel.add.has(a.id));
-      addLine({ i: it.id, n: it.name, v: it.veg, p: it.price, q: sel.q, o: { spice: sel.spice, add: adds.map(a => a.name), addP: adds.reduce((s, a) => s + a.price, 0) }, note: $('.note', sheet).value.trim() });
+      addLine({ i: it.id, n: it.name, v: it.veg, p: it.price, q: sel.q, o: { pick: sel.pick, spice: sel.spice, add: adds.map(a => a.name), addP: adds.reduce((s, a) => s + a.price, 0) }, note: $('.note', sheet).value.trim() });
       closeSheet();
     };
   }
@@ -158,7 +159,7 @@
   }
   function quickAdd(id) {
     const it = itemById(id); if (!it || it.avail === false) return;
-    if ((it.addons || []).length || it.spice) {
+    if ((it.addons || []).length || it.spice || it.pick) {
       const ex = [...cart].reverse().find(l => l.i === id);
       if (ex) { ex.q += 1; saveCart(); renderMenuKeepScroll(); return; }
       return openItem(id);
@@ -179,7 +180,7 @@
     openSheet(`<div class="grab"></div><button class="x" data-x aria-label="Close">${icon('close')}</button>
       <div class="body" style="padding-top:22px"><h2>Your order</h2><p class="muted" style="margin:4px 0 6px">${esc(T.name)} · ${esc(T.area)}</p>
       ${cart.map((l, idx) => `<div class="cart-line"><div><div class="n"><span class="veg ${l.v ? '' : 'non'}"></span>${esc(l.n)}</div>
-          <small>${[l.o.spice, ...(l.o.add || [])].filter(Boolean).map(esc).join(' · ')}${l.note ? ` · “${esc(l.note)}”` : ''}</small></div>
+          <small>${[l.o.pick, l.o.spice, ...(l.o.add || [])].filter(Boolean).map(esc).join(' · ')}${l.note ? ` · “${esc(l.note)}”` : ''}</small></div>
           <div class="r"><b>${inr(lineUnit(l) * l.q)}</b><div class="qty"><button data-cq="${idx}" data-d="-1" aria-label="Less">${icon('minus')}</button><b>${l.q}</b><button data-cq="${idx}" data-d="1" aria-label="More">${icon('plus')}</button></div></div></div>`).join('')}
       <div class="totals"><div><span>Item total</span><span>${inr(sub)}</span></div><div><span>GST (5%)</span><span>${inr(tax)}</span></div><div class="grand"><span>To pay</span><span>${inr(sub + tax)}</span></div></div>
       <div class="opt-h">Your details (optional)</div>
@@ -205,7 +206,7 @@
     const sub = cartSub(), tax = Math.round(sub * menu.tax);
     const oid = uid('o');
     emit('order', { id: oid, table: T.id, area: T.area, sid, name, phone, note,
-      items: cart.map(l => ({ i: l.i, n: l.n, v: l.v ? 1 : 0, q: l.q, p: lineUnit(l), o: [l.o.spice, ...(l.o.add || [])].filter(Boolean).join(', '), note: l.note })),
+      items: cart.map(l => ({ i: l.i, n: l.n, v: l.v ? 1 : 0, q: l.q, p: lineUnit(l), o: [l.o.pick, l.o.spice, ...(l.o.add || [])].filter(Boolean).join(', '), note: l.note })),
       sub, tax, total: sub + tax });
     cart = []; saveCart(); closeSheet();
     view = 'track'; render(); scrollTo(0, 0);

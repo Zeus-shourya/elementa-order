@@ -10,7 +10,7 @@ window.EFS = (() => {
   const unit = l => l.p + (l.addP || 0);
   const subTotal = () => S.cart.reduce((s, l) => s + unit(l) * l.q, 0);
   const count = () => S.cart.reduce((s, l) => s + l.q, 0);
-  const keyOf = l => [l.i, l.spice || '', (l.add || []).join('+'), l.note || ''].join('|');
+  const keyOf = l => [l.i, l.pick || '', l.spice || '', (l.add || []).join('+'), l.note || ''].join('|');
   const live = () => EF.liveItems(EF.state);
   const T = () => S.tid ? EF.table(S.tid) : null;
 
@@ -72,13 +72,13 @@ window.EFS = (() => {
   }
 
   function list() {
-    const all = live().filter(i => (S.cat === 'all' || i.cat === S.cat) && (!S.q || (i.name + ' ' + (i.desc || '')).toLowerCase().includes(S.q)));
+    const all = live().filter(i => (S.cat === 'all' || i.cat === S.cat) && (!S.q || [i.name, i.desc || '', ...(i.tags || [])].join(' ').toLowerCase().includes(S.q)));
     const qtyOf = id => S.cart.filter(l => l.i === id).reduce((s, l) => s + l.q, 0);
     const row = i => {
-      const q = qtyOf(i.id), out = i.avail === false, more = i.spice || (i.addons || []).length;
+      const q = qtyOf(i.id), out = i.avail === false, more = i.pick || i.spice || (i.addons || []).length;
       return `<div class="so-row ${out ? 'out' : ''} ${q ? 'in' : ''}">
         <span class="veg ${i.veg ? '' : 'non'}"></span>
-        <button type="button" class="nm" data-opt="${i.id}" ${out ? 'disabled' : ''}><b>${esc(i.name)}</b><small>${inr(i.price)}${i.special ? ' · <em>Special</em>' : ''}${more && !out ? ' · options' : ''}${out ? ' · <em class="so">Sold out</em>' : ''}</small></button>
+        <button type="button" class="nm" data-opt="${i.id}" ${out ? 'disabled' : ''}><b>${esc(i.name)}</b><small>${inr(i.price)}${i.mrp ? ' MRP' : ''}${i.special ? ' · <em>Special</em>' : ''}${i.pick && !out ? ` · ${i.pick.opts.length} styles` : more && !out ? ' · options' : ''}${out ? ' · <em class="so">Sold out</em>' : ''}</small></button>
         ${out ? '' : q ? `<div class="qty sm"><button type="button" data-minus="${i.id}" aria-label="One less ${esc(i.name)}">${icon('minus')}</button><b>${q}</b><button type="button" data-plus="${i.id}" aria-label="One more ${esc(i.name)}">${icon('plus')}</button></div>`
           : `<button type="button" class="add" data-plus="${i.id}" aria-label="Add ${esc(i.name)}">${icon('plus')}</button>`}
       </div>`;
@@ -93,10 +93,10 @@ window.EFS = (() => {
     $('#so-cart', host).innerHTML = `<div class="so-step"><span>3</span>Send it</div>
       <h3>${t ? esc(t.name) : 'No table picked'}${t ? `<small>${esc(t.area)}</small>` : ''}</h3>
       ${v && v.busy ? `<div class="so-open">${icon('bill')}<span>Already on this bill: <b>${inr(v.total)}</b> from ${v.orders.length} order${v.orders.length > 1 ? 's' : ''}. These items will be added to it.</span></div>` : t ? `<div class="so-open free">${icon('table')}<span>${esc(t.name)} is free. This starts a new bill.</span></div>` : ''}
-      ${S.cart.length ? `<div class="so-lines">${S.cart.map((l, k) => `<div class="so-line"><div><b>${esc(l.n)}</b>${l.spice || (l.add || []).length || l.note ? `<small>${esc([l.spice, ...(l.add || [])].filter(Boolean).join(', '))}${l.note ? ` · “${esc(l.note)}”` : ''}</small>` : ''}<span>${inr(unit(l) * l.q)}</span></div>
+      ${S.cart.length ? `<div class="so-lines">${S.cart.map((l, k) => `<div class="so-line"><div><b>${esc(l.n)}</b>${l.pick || l.spice || (l.add || []).length || l.note ? `<small>${esc([l.pick, l.spice, ...(l.add || [])].filter(Boolean).join(', '))}${l.note ? ` · “${esc(l.note)}”` : ''}</small>` : ''}<span>${inr(unit(l) * l.q)}</span></div>
           <div class="qty sm"><button type="button" data-lminus="${k}" aria-label="One less">${icon(l.q > 1 ? 'minus' : 'trash')}</button><b>${l.q}</b><button type="button" data-lplus="${k}" aria-label="One more">${icon('plus')}</button></div></div>`).join('')}</div>
         <div class="totals"><div><span>Items (${n})</span><span>${inr(sub)}</span></div><div><span>GST (${Math.round(menu.tax * 100)}%)</span><span>${inr(tax)}</span></div><div class="grand"><span>This order</span><span>${inr(sub + tax)}</span></div></div>`
-        : `<div class="so-none">${icon('dish')}<p>Tap <b>+</b> next to a dish to add it. Tap the dish name for spice level, extras or a note.</p></div>`}
+        : `<div class="so-none">${icon('dish')}<p>Tap <b>+</b> next to a dish to add it. Tap the dish name for its style, spice level or a note.</p></div>`}
       <div class="so-fields">
         <div class="two"><div><label for="so-n">Guest name <i>optional</i></label><input id="so-n" data-f="name" value="${esc(S.name)}" placeholder="e.g. Rohit" autocomplete="off"></div>
           <div><label for="so-p">Mobile <i>for points</i></label><input id="so-p" data-f="phone" inputmode="numeric" value="${esc(S.phone)}" placeholder="10 digits" autocomplete="off"></div></div>
@@ -115,19 +115,20 @@ window.EFS = (() => {
   }
 
   function add(it, o = {}) {
-    const l = { i: it.id, n: it.name, v: it.veg ? 1 : 0, p: it.price, q: o.q || 1, spice: o.spice ?? (it.spice ? 'Medium' : ''), add: o.add || [], addP: o.addP || 0, note: o.note || '' };
+    const l = { i: it.id, n: it.name, v: it.veg ? 1 : 0, p: it.price, q: o.q || 1, pick: o.pick ?? (it.pick ? it.pick.opts[0] : ''), spice: o.spice ?? (it.spice ? 'Medium' : ''), add: o.add || [], addP: o.addP || 0, note: o.note || '' };
     const same = S.cart.find(x => keyOf(x) === keyOf(l));
     if (same) same.q += l.q; else S.cart.push(l);
     list(); cart();
   }
 
   function options(it) {
-    optFor = { it, spice: it.spice ? 'Medium' : '', add: new Set(), q: 1 };
+    optFor = { it, pick: it.pick ? it.pick.opts[0] : '', spice: it.spice ? 'Medium' : '', add: new Set(), q: 1 };
     const box = $('#so-opt', host);
     const price = () => (it.price + [...optFor.add].reduce((s, a) => s + ((it.addons || []).find(x => x.id === a) || {}).price, 0)) * optFor.q;
     box.innerHTML = `<div class="so-veil" data-ox></div><div class="so-sheet" role="dialog" aria-label="${esc(it.name)} options">
       <button type="button" class="icon-btn so-x" data-ox aria-label="Close">${icon('close')}</button>
       <h3><span class="veg ${it.veg ? '' : 'non'}"></span>${esc(it.name)}</h3><p class="muted">${esc(it.desc || '')}</p>
+      ${it.pick ? `<div class="oh">${esc(it.pick.label || 'Choose one')}</div><div class="chips" data-opick>${it.pick.opts.map(s => `<button type="button" data-v="${esc(s)}" class="${s === optFor.pick ? 'on' : ''}">${esc(s)}</button>`).join('')}</div>` : ''}
       ${it.spice ? `<div class="oh">Spice level</div><div class="chips" data-ospice>${SPICE.map(s => `<button type="button" data-v="${s}" class="${s === optFor.spice ? 'on' : ''}">${s}</button>`).join('')}</div>` : ''}
       ${(it.addons || []).length ? `<div class="oh">Extras</div><div class="chips" data-oadd>${it.addons.map(a => `<button type="button" data-v="${a.id}">${esc(a.name)} <small>+${inr(a.price)}</small></button>`).join('')}</div>` : ''}
       <div class="oh">Note</div><input class="field" id="so-on" placeholder="e.g. less oil, no onion" maxlength="80">
@@ -137,13 +138,14 @@ window.EFS = (() => {
     box.onclick = e => {
       e.stopPropagation();
       if (e.target.closest('[data-ox]')) return closeOpt();
+      const pk = e.target.closest('[data-opick] button'); if (pk) { optFor.pick = pk.dataset.v; $$('[data-opick] button', box).forEach(b => b.classList.toggle('on', b === pk)); }
       const sp = e.target.closest('[data-ospice] button'); if (sp) { optFor.spice = sp.dataset.v; $$('[data-ospice] button', box).forEach(b => b.classList.toggle('on', b === sp)); }
       const ad = e.target.closest('[data-oadd] button'); if (ad) { optFor.add.has(ad.dataset.v) ? optFor.add.delete(ad.dataset.v) : optFor.add.add(ad.dataset.v); ad.classList.toggle('on'); }
       const q = e.target.closest('[data-oq]'); if (q) { optFor.q = Math.max(1, optFor.q + +q.dataset.oq); $('#so-oq', box).textContent = optFor.q; }
       $('#so-op', box).textContent = inr(price());
       if (e.target.closest('[data-oadd-go]')) {
         const adds = (it.addons || []).filter(a => optFor.add.has(a.id));
-        add(it, { q: optFor.q, spice: optFor.spice, add: adds.map(a => a.name), addP: adds.reduce((s, a) => s + a.price, 0), note: $('#so-on', box).value.trim() });
+        add(it, { q: optFor.q, pick: optFor.pick, spice: optFor.spice, add: adds.map(a => a.name), addP: adds.reduce((s, a) => s + a.price, 0), note: $('#so-on', box).value.trim() });
         toast(`${icon('check')} ${optFor.q} × ${esc(it.name)} added`, 'ok'); closeOpt();
       }
     };
@@ -155,9 +157,14 @@ window.EFS = (() => {
     const d = b.dataset, find = id => live().find(i => i.id === id);
     if (d.t) { const id = +d.t; if (S.tid !== id) { S.tid = id; S.name = ''; S.phone = ''; prefill(); } title(); tables(); cart(); $('.so-menu', host).scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (d.cat) { S.cat = d.cat; cats(); list(); return; }
-    if (d.plus) { const it = find(d.plus); if (it && it.avail !== false) add(it); return; }
+    if (d.plus) {
+      const it = find(d.plus); if (!it || it.avail === false) return;
+      // a dish with styles (Dry / Semi sauce / In sauce…) needs one picked first; after that + repeats the last line
+      if (it.pick) { const k = S.cart.map(l => l.i).lastIndexOf(it.id); if (k > -1) { S.cart[k].q += 1; list(); cart(); } else options(it); return; }
+      add(it); return;
+    }
     if (d.minus) { const k = S.cart.map(l => l.i).lastIndexOf(d.minus); if (k > -1) { S.cart[k].q -= 1; if (!S.cart[k].q) S.cart.splice(k, 1); } list(); cart(); return; }
-    if (d.opt) { const it = find(d.opt); if (!it) return; if (it.spice || (it.addons || []).length) options(it); else add(it); return; }
+    if (d.opt) { const it = find(d.opt); if (!it) return; if (it.pick || it.spice || (it.addons || []).length) options(it); else add(it); return; }
     if (d.lplus) { S.cart[+d.lplus].q += 1; list(); cart(); return; }
     if (d.lminus) { const l = S.cart[+d.lminus]; l.q -= 1; if (!l.q) S.cart.splice(+d.lminus, 1); list(); cart(); return; }
     if (d.fire) { S.fire = d.fire; cart(); return; }
@@ -176,7 +183,7 @@ window.EFS = (() => {
     const v = EF.tableView(EF.state, t.id), sid = v.busy && v.sid ? v.sid : uid('s');
     const sub = subTotal(), tax = Math.round(sub * menu.tax), oid = uid('o');
     emit('order', { id: oid, table: t.id, area: t.area, sid, name: S.name.trim(), phone: S.phone, note: S.note.trim(), by: 'staff', staff: opts.who || 'Staff',
-      items: S.cart.map(l => ({ i: l.i, n: l.n, v: l.v, q: l.q, p: unit(l), o: [l.spice, ...(l.add || [])].filter(Boolean).join(', '), note: l.note })),
+      items: S.cart.map(l => ({ i: l.i, n: l.n, v: l.v, q: l.q, p: unit(l), o: [l.pick, l.spice, ...(l.add || [])].filter(Boolean).join(', '), note: l.note })),
       sub, tax, total: sub + tax });
     if (S.fire === 'served') emit('status', { oid, s: 'served' });
     const msg = S.fire === 'kitchen' ? `${icon('chef')} Sent to the kitchen · ${esc(t.name)} · ${inr(sub + tax)}` : `${icon('bill')} Added to ${esc(t.name)} bill · ${inr(sub + tax)}`;

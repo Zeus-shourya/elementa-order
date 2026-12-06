@@ -146,7 +146,7 @@
   /* ---------- sample month (demo) ---------- */
   function sampleMonth() {
     const list = EF.archive.all().filter(b => !String(b.id).startsWith('smp-'));
-    const pool = menu.items, now = Date.now();
+    const pool = menu.items.filter(i => i.price < 1000 && !i.mrp), now = Date.now();   // whole cakes and big platters are rare
     const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
     const first = new Date(new Date(now).getFullYear(), new Date(now).getMonth() - 1, 1);
     for (let day = sod(first), d = 0; day.getTime() <= now; day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1), d++) {

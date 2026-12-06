@@ -1,7 +1,7 @@
 # Elementa Farms – QR table ordering (demo)
 
 Built by Navera Marketing. Guests scan the QR on their table, order from their phone, the kitchen gets it instantly,
-the manager settles the bill and adds loyalty points. Sample menu and 6 tables for the client demo.
+the manager settles the bill and adds loyalty points. Elementa's real Dining In menu (360 dishes) and 6 demo tables.
 
 Live demo: https://zeus-shourya.github.io/elementa-order/staff.html (staff PIN 2026)
 
@@ -66,8 +66,25 @@ sync through BroadcastChannel, and events are kept in localStorage.
 - **Production:** swap the relay for Elementa's own Firebase (Firestore + Auth + Hosting) on
   `order.elementafarms.com`, staff login instead of the demo PIN, real menu/prices/photos.
 
+## Menu
+`docs/data/menu.json` holds Elementa's **Dining In** menu, typed in from the client's PDF (Dec 2026): 31 sections,
+360 dishes, all 353 printed prices checked against the PDF. How it was mapped:
+- Each section of the printed menu is a category (veg and non-veg pizza / pasta are one section each; the green/red
+  dot is per dish). Category fields: `id`, `name`, `icon` (from `core.js`), optional `tone` (`c1` green, `c2` terracotta,
+  `c3` lilac, none = gold) for the picture tile.
+- Item fields: `id`, `cat`, `name`, `desc`, `price` (₹, before GST), `veg`, optional `tags`, `spice: true` (guest picks
+  Mild / Medium / Hot), `addons`, `mrp: true`, and `pick: { label, opts }`: one style to choose at the same price, for
+  printed lines such as "Chilli Paneer (Dry / Semi sauce / In sauce)" or "Paneer Tikka / Ajwaini / Chatpatta". The
+  choice travels with the order line to the kitchen and the bill.
+- Two prices on one printed line were split into two dishes: Plain / Butter Roti (50/60), Plain / Butter Naan (85/95),
+  and Clear, Manchow and Hot & Sour soup (250/310), read as **Veg 250 / Chicken 310** (the soup section shows both
+  veg and non-veg marks). Confirm with the client.
+- "On MRP" drinks (cans, Red Bull, Monster, water…) carry placeholder MRPs; the manager sets the real ones in Menu control.
+- No dish photos yet: each dish shows its section's icon until the client's photos arrive (`img` field, file in `docs/img/`).
+
 ## Edit
-- Menu: `docs/data/menu.json` (sample). Tables, keys, PIN, relay: `CFG` in `docs/js/core.js`.
+- Menu: `docs/data/menu.json` (see above); prices, sold out and today's special can also be changed live from
+  Manager → Menu control. Tables, keys, PIN, relay: `CFG` in `docs/js/core.js`.
 - QR codes: `py -P tools/make_qr.py` (reads tables from core.js; `BASE` = hosting URL), `--print` makes the table
   and Leaf Club PDFs and card PNGs (needs the preview server on port 4491: launch.json `elementa-order`).
 - Demo tools in Manager: "Load sample day" fills the report; "Reset demo" clears every screen.
