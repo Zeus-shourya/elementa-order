@@ -67,6 +67,10 @@ def print_tents():
         pg.emulate_media(media="print")
         pg.pdf(path=str(ROOT / "Elementa_Leaf_Club_QR.pdf"), format="A4", print_background=True, prefer_css_page_size=True)
         b.close()
+    # download copy on the live site: order.elementafarms.com/print/Elementa_Leaf_Club_QR.pdf
+    import shutil
+    (DOCS / "print").mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / "Elementa_Leaf_Club_QR.pdf", DOCS / "print" / "Elementa_Leaf_Club_QR.pdf")
     print("tents ->", ROOT / "Elementa_Table_QR_Codes.pdf", "+", ROOT / "Elementa_Leaf_Club_QR.pdf", "and", cards)
 
 

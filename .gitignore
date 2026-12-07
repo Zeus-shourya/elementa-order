@@ -3,3 +3,4 @@ qr-cards/
 *.pdf
 __pycache__/
 owner-samples/
+!docs/print/*.pdf
