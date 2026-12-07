@@ -55,7 +55,7 @@
     const cats = menu.categories.filter(c => all.some(i => i.cat === c.id));
     const specials = all.filter(i => i.special && i.avail !== false);
     app.innerHTML = head() + `
-      <div class="g-hero"><img src="img/${T.area.startsWith('Café') ? 'cafe-night' : 'terrace'}.jpg" alt=""><div><small>${esc(T.area)} · ${esc(T.name)}</small><h1>What would you like today?</h1></div></div>
+      <div class="g-hero"><img src="img/${T.area === 'Terrace' ? 'night-terrace' : 'terrace'}.jpg" alt=""><div><small>${esc(T.area)} · ${esc(T.name)}</small><h1>What would you like today?</h1></div></div>
       <div class="g-tools"><label class="g-search">${icon('search')}<input type="search" placeholder="Search dishes" value="${esc(query)}" aria-label="Search the menu"></label>
         <button class="vegtoggle ${vegOnly ? 'on' : ''}" type="button" aria-pressed="${vegOnly}"><span class="veg"></span>Veg<span class="sw"></span></button></div>
       <nav class="g-cats" aria-label="Menu sections">${specials.length ? `<button data-cat="special">${icon('star')}Today's special</button>` : ''}${cats.map(c => `<button data-cat="${c.id}">${icon(c.icon)}${esc(c.name)}</button>`).join('')}</nav>

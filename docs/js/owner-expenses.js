@@ -11,7 +11,7 @@ window.EFO_EXP = (() => {
     { id: 'gas', n: 'Gas & fuel', c: '#C4513F', i: 'flame' },
     { id: 'veg', n: 'Vegetables & groceries', c: '#6E9F48', i: 'wheat' },
     { id: 'meat', n: 'Meat, dairy & bakery', c: '#A9583F', i: 'dish' },
-    { id: 'bev', n: 'Beverages & café', c: '#8B68C9', i: 'cup' },
+    { id: 'bev', n: 'Beverages', c: '#8B68C9', i: 'cup' },
     { id: 'repair', n: 'Maintenance & repairs', c: '#5E7C8A', i: 'wrench' },
     { id: 'house', n: 'Housekeeping & laundry', c: '#3F948A', i: 'broom' },
     { id: 'mkt', n: 'Marketing', c: '#BC8C43', i: 'mega' },
@@ -114,7 +114,7 @@ window.EFO_EXP = (() => {
           <tbody>${shown.map(x => `<tr><td class="nw">${dmy(x.date)}</td><td><div class="ex">${ci(cat(x.cat), 1)}<span class="fd">${esc(x.desc)}<small>${cat(x.cat).n}${x.kind === 'fixed' ? ' · <em>Monthly</em>' : ''}${x.note ? ' · ' + esc(x.note) : ''}<span class="pm"> · ${esc(x.method)}</span></small></span></div></td><td>${esc(x.method)}</td><td style="text-align:right" class="nw"><b>${inr(x.amount)}</b></td><td class="act"><button data-ed="${x.id}" aria-label="Edit ${esc(x.desc)}" title="Edit">${icon('edit')}</button><button data-del="${x.id}" aria-label="Delete ${esc(x.desc)}" title="${x.kind === 'fixed' ? 'Stop from this month' : 'Delete'}">${icon('trash')}</button></td></tr>`).join('')}</tbody>
           <tfoot><tr><td colspan="3">Total${filter !== 'all' ? ' · ' + esc(cat(filter).n) : ''}</td><td style="text-align:right" class="nw">${inr(sum(shown))}</td><td></td></tr></tfoot></table></div>` : '<p class="muted">No expenses to show.</p>'}</div>
       <div class="note-data">${icon('lock')}<span>Expenses are private to the owner login. In this demo they are saved on this device; in the live version they are stored securely online with the bills, so you can open them from any phone or laptop.</span></div>
-      <div class="panel" style="margin-top:16px"><h3>Demo tools</h3><p class="muted" style="margin:0 0 12px">Fill last month and this month with sample expenses for a restaurant and café of Elementa's size. Load sample sales on the Sales tab to see profit.</p>
+      <div class="panel" style="margin-top:16px"><h3>Demo tools</h3><p class="muted" style="margin:0 0 12px">Fill last month and this month with sample expenses for a restaurant of Elementa's size. Load sample sales on the Sales tab to see profit.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn line" id="xsmp">${icon('wallet')} Load sample expenses</button>${hasSample ? `<button class="btn red" id="xclr">${icon('refresh')} Remove sample expenses</button>` : ''}</div></div>`;
     wire(L);
   }
@@ -184,7 +184,7 @@ window.EFO_EXP = (() => {
     const d = db(); d.items = d.items.filter(x => !x.sample); d.fixed = d.fixed.filter(x => !x.sample);
     const cur = nowYm(), last = addYm(cur, -1), today = new Date().getDate();
     const F = [['salary', 'Head chef', 45000], ['salary', 'Tandoor chef', 28000], ['salary', 'Cooks (2)', 44000], ['salary', 'Restaurant manager', 35000],
-      ['salary', 'Service staff (4)', 60000], ['salary', 'Café barista', 18000], ['salary', 'Housekeeping staff (3)', 36000], ['salary', 'Security guards (2)', 26000],
+      ['salary', 'Service staff (4)', 60000], ['salary', 'Beverage staff', 18000], ['salary', 'Housekeeping staff (3)', 36000], ['salary', 'Security guards (2)', 26000],
       ['mkt', 'Navera Marketing · monthly plan', 20000, 5, 'UPI'], ['other', 'Internet, phones & billing software', 4200, 8, 'UPI']];
     F.forEach(([c, desc, amount, day, method]) => d.fixed.push({ id: uid(), cat: c, desc, amount, method: method || 'Bank', note: '', day: day || 1, from: last, until: null, sample: true }));
     const vary = n => Math.round(n * (.88 + Math.random() * .24) / 10) * 10;

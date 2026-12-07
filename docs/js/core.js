@@ -14,8 +14,8 @@
       { id: 2, name: 'Table 2', area: 'Restaurant', key: 'dbv73b' },
       { id: 3, name: 'Table 3', area: 'Restaurant', key: 'ybixle' },
       { id: 4, name: 'Table 4', area: 'Restaurant', key: 'hk5scc' },
-      { id: 5, name: 'Table 5', area: 'Café terrace', key: '1u1vdk' },
-      { id: 6, name: 'Table 6', area: 'Café terrace', key: 'zvm8si' },
+      { id: 5, name: 'Table 5', area: 'Terrace', key: '1u1vdk' },
+      { id: 6, name: 'Table 6', area: 'Terrace', key: 'zvm8si' },
     ],
   };
 

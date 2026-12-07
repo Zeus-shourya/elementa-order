@@ -8,7 +8,7 @@
     { "t": "A dessert on the house", "d": "Gulab jamun with rabri, rasmalai or any dessert from our menu.", "icon": "sweet", "w": 3 },
     { "t": "Mocktails for two", "d": "Two mocktails of your choice, from Virgin Mojito to Guava Merry.", "icon": "mocktail", "w": 3 },
     { "t": "Coffee or kulhad tea for two", "d": "Two coffees or two Elementa Special Kulhad Teas.", "icon": "cup", "w": 2 },
-    { "t": "15% off your next bill", "d": "On food and drinks at the restaurant or café.", "icon": "bill", "w": 2 },
+    { "t": "15% off your next bill", "d": "On food and drinks at the restaurant.", "icon": "bill", "w": 2 },
     { "t": "A tandoori starter on the house", "d": "Paneer Tikka, Hara Bhara Kebab or Dahi ke Kebab, with our compliments.", "icon": "skewer", "w": 1 }
   ]
 }
