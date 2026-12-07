@@ -23,7 +23,7 @@
     app.innerHTML = `<header class="g-top" id="gtop"><a href="https://links.elementafarms.com/" aria-label="Back to Elementa Farms"><img src="img/elementa-logo.png" alt="Elementa Farms"></a>
         <span class="g-table">${icon('dish')} Menu</span></header>
       <div class="g-hero"><img src="img/terrace.jpg" alt=""><div><small>Elementa Farms · Dining In</small><h1>Our menu</h1></div></div>
-      <p class="view-note">${icon('leaf')}<span>Browse the full menu with photos and prices. To order, please ask our team at your table.</span></p>
+      <p class="view-note">${icon('leaf')}<span>Browse the full menu with photos and prices. To order, please ask our team.</span></p>
       <div class="g-tools"><label class="g-search">${icon('search')}<input type="search" placeholder="Search dishes" value="${esc(query)}" aria-label="Search the menu"></label>
         <button class="vegtoggle ${vegOnly ? 'on' : ''}" type="button" aria-pressed="${vegOnly}"><span class="veg"></span>Veg<span class="sw"></span></button></div>
       <nav class="g-cats" aria-label="Menu sections">${specials.length ? `<button data-cat="special">${icon('star')}Today's special</button>` : ''}${cats.map(c => `<button data-cat="${c.id}">${icon(c.icon)}${esc(c.name)}</button>`).join('')}</nav>
@@ -70,7 +70,7 @@
         ${it.pick ? `<div class="opt-h">${esc(it.pick.label || 'Choose one')}</div><div class="chips">${it.pick.opts.map(s => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}
         ${it.spice ? '<div class="opt-h">Spice level</div><div class="chips"><span class="chip">Mild</span><span class="chip">Medium</span><span class="chip">Hot</span></div>' : ''}
         ${(it.addons || []).length ? `<div class="opt-h">Extras</div><div class="chips">${it.addons.map(a => `<span class="chip">${esc(a.name)} +${inr(a.price)}</span>`).join('')}</div>` : ''}
-        <p class="view-note in">${icon('leaf')}<span>To order, please ask our team at your table.</span></p>
+        <p class="view-note in">${icon('leaf')}<span>To order, please ask our team.</span></p>
       </div>`;
     sheet.classList.add('on'); veil.classList.add('on'); sheet.scrollTop = 0;
   }
