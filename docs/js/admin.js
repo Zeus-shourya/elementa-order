@@ -200,7 +200,7 @@
       const day = new Date(now); day.setHours(0, 0, 0, 0);
       const cand = day.getTime() + (pick(peaks) + Math.random() * .5) * 3600e3;
       if (k % 3 !== 0 && cand > start && cand < now - 25 * 60e3) ts = Math.round(cand);
-      const tid = (k % 6) + 1, sid = 'sample' + k, oid = 'osample' + k + now.toString(36);
+      const tid = (k % CFG.tables.length) + 1, sid = 'sample' + k, oid = 'osample' + k + now.toString(36);
       const lines = []; const cnt = 2 + Math.floor(Math.random() * 3);
       for (let j = 0; j < cnt; j++) { const it = pick(pool); if (!lines.find(l => l.i === it.id)) lines.push({ i: it.id, n: it.name, v: it.veg ? 1 : 0, q: 1 + Math.floor(Math.random() * 2), p: it.price, o: '' }); }
       const s = lines.reduce((a, l) => a + l.p * l.q, 0), tax = Math.round(s * .05);
@@ -222,7 +222,7 @@
       if (ev.d.kind === 'bill') { if (soundOn) EF.chime('bill'); EF.toast(`${icon('bill')} ${esc(EF.table(ev.d.table).name)} asked for the bill`); }
     }
     if (ev.type === 'order' && !seenOrders.has(ev.d.id)) { seenOrders.add(ev.d.id); if (ev.d.by !== 'staff') EF.toast(`${icon('chef')} New order from ${esc(EF.table(ev.d.table).name)}`); }
-    if (modal.innerHTML) { const m = $('.mc h2', modal); const tid = m ? CFG.tables.find(t => m.textContent.startsWith(t.name))?.id : null; if (tid && EF.tableView(S, tid).busy) billModal(tid); else closeModal(); }
+    if (modal.innerHTML) { const m = $('.mc h2', modal); const tid = m ? CFG.tables.find(t => m.textContent.startsWith(t.name + ' '))?.id : null; if (tid && EF.tableView(S, tid).busy) billModal(tid); else closeModal(); }
     if (view === 'take') nav();   // the order screen updates itself; re-rendering would lose what staff are typing
     else if (!(view === 'menu' && document.activeElement && document.activeElement.matches('input'))) render();
   });

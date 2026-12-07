@@ -17,6 +17,12 @@
       { id: 4, name: 'Table 4', area: 'Restaurant', key: 'hk5scc' },
       { id: 5, name: 'Table 5', area: 'Terrace', key: '1u1vdk' },
       { id: 6, name: 'Table 6', area: 'Terrace', key: 'zvm8si' },
+      { id: 7, name: 'Table 7', area: 'Restaurant', key: 'z5rwfg' },
+      { id: 8, name: 'Table 8', area: 'Restaurant', key: 'raidkg' },
+      { id: 9, name: 'Table 9', area: 'Restaurant', key: '4rjv96' },
+      { id: 10, name: 'Table 10', area: 'Restaurant', key: 'dxeo5t' },
+      { id: 11, name: 'Table 11', area: 'Terrace', key: '24vmt1' },
+      { id: 12, name: 'Table 12', area: 'Terrace', key: 'h9g7b3' },
     ],
   };
 

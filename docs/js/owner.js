@@ -159,7 +159,7 @@
         for (let j = 0; j < cnt; j++) { const it = pick(pool); const ex = lines.find(l => l.i === it.id); if (ex) ex.q++; else lines.push({ i: it.id, n: it.name, p: it.price, q: 1 + (Math.random() < .3 ? 1 : 0), c: it.cat }); }
         const sub = lines.reduce((s, l) => s + l.p * l.q, 0), tax = Math.round(sub * menu.tax), r = Math.random();
         const method = r < .56 ? 'UPI' : r < .86 ? 'Cash' : 'Card', phone = Math.random() < .3 ? '9' + String(Math.floor(rnd(100000000, 999999999))) : '';
-        const tb = 1 + Math.floor(Math.random() * 6);
+        const tb = 1 + Math.floor(Math.random() * CFG.tables.length);
         list.push({ id: `smp-${d}-${k}`, ts: Math.round(ts), table: tb, area: EF.table(tb).area, method, sub, tax, total: sub + tax, orders: 1 + (Math.random() < .3 ? 1 : 0), items: lines, phone, points: phone ? Math.floor((sub + tax) / CFG.pointsPer) : 0, sample: true });
       }
     }
