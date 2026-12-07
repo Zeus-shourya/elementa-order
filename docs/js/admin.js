@@ -169,7 +169,7 @@
   /* ---------- QR ---------- */
   function qr() {
     const base = location.href.replace(/[^/]*$/, '');
-    main.innerHTML = `<h2>Table QR codes</h2><p class="sub">Each table has its own code. Guests scan it with the phone camera; no app needed.</p>
+    main.innerHTML = `<h2>Table QR codes</h2><p class="sub">Each table has its own code. Guests scan it with the phone camera (no app needed); it opens the Elementa page for that table, where <b>Order food</b> opens this table's menu (plus Google review, Instagram and booking). The general QR for reception and walls opens the same page with a view-only menu: <a href="https://links.elementafarms.com/cards.html" target="_blank" rel="noopener">links.elementafarms.com/cards.html</a>.</p>
       <p><a class="btn gold" href="tables.html" target="_blank" rel="noopener">${icon('qr')} Print all table tents</a></p>
       <div class="qrgrid">${CFG.tables.map(t => `<div class="qrcard"><img class="q" src="qr/table-${t.id}.svg" alt="QR code for ${esc(t.name)}"><b>${esc(t.name)}</b><span class="muted">${esc(t.area)}</span><br>
         <a class="btn line sm" href="${base}?t=${t.id}&k=${t.key}" target="_blank" rel="noopener">${icon('arrow')} Open menu</a>

@@ -1,5 +1,9 @@
 """Make the table QR codes and printable table tents.
 
+Table QR codes open the Elementa links page for that table (links.elementafarms.com/?t=N&k=KEY): "Order food" there
+opens this table's menu, next to Google review / Instagram / booking. The general QR (no table, view-only menu) lives
+in the elementa-links repo. Since 2026-12-07 no printed code points straight at the ordering app any more.
+
   py -P tools/make_qr.py            -> docs/qr/table-N.svg + .png (reads tables/keys from docs/js/core.js)
   py -P tools/make_qr.py --print    -> also Elementa_Table_QR_Codes.pdf + qr-cards/Table-N.png, and the Leaf Club
                                        poster + table cards: Elementa_Leaf_Club_QR.pdf + qr-cards/Leaf-Club-*.png
@@ -15,6 +19,7 @@ import segno
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 BASE = "https://order.elementafarms.com/"
+LINKS = "https://links.elementafarms.com/"   # table QR codes go through the links page
 INK = "#211A16"
 
 
@@ -27,7 +32,7 @@ def make_codes():
     out = DOCS / "qr"
     out.mkdir(exist_ok=True)
     for tid, name, area, key in tables():
-        url = f"{BASE}?t={tid}&k={key}"
+        url = f"{LINKS}?t={tid}&k={key}"
         q = segno.make(url, error="q", micro=False)
         q.save(out / f"table-{tid}.svg", scale=10, border=2, dark=INK, light="#ffffff")
         q.save(out / f"table-{tid}.png", scale=24, border=3, dark=INK, light="#ffffff")

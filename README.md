@@ -3,11 +3,17 @@
 Built by Navera Marketing. Guests scan the QR on their table, order from their phone, the kitchen gets it instantly,
 the manager settles the bill and adds loyalty points. Elementa's real Dining In menu (360 dishes) and 12 tables (1-10 Restaurant, 11-12 Terrace).
 
-Live: https://order.elementafarms.com/staff.html (staff PIN 2026). Custom domain via docs/CNAME; QR codes point to https://order.elementafarms.com/ (BASE in tools/make_qr.py).
+Live: https://order.elementafarms.com/staff.html (staff PIN 2026). Custom domain via docs/CNAME.
+
+Table QR codes (since 2026-12-07) open the Elementa links page for that table, `https://links.elementafarms.com/?t=N&k=KEY`
+(LINKS in tools/make_qr.py; repo Zeus-shourya/elementa-links): its **Order food** card opens `index.html?t=N&k=KEY` here,
+next to Google review / Instagram / booking. The links page's general QR (no table, placeable anywhere) shows
+`menu.html` instead: the same menu, view only, nothing can be ordered. No printed code points straight here any more.
 
 | Screen | File | Who |
 |---|---|---|
-| Guest menu & ordering | `docs/index.html?t=N&k=KEY` (opened by the table QR) | guests |
+| Guest menu & ordering | `docs/index.html?t=N&k=KEY` (table QR → links page → Order food) | guests |
+| View-only menu | `docs/menu.html` + `js/menu-view.js` (general QR → links page → See our menu; no cart, sends nothing) | anyone |
 | Kitchen display | `docs/kitchen.html` | kitchen tablet |
 | Manager | `docs/admin.html` (live tables & billing, **Take order**, all orders, menu control, today's report, QR codes, demo tools) | counter / owner |
 | Take an order (staff) | `docs/take.html` (phone page, staff PIN) and the Manager's "Take order" tab | manager / waiter |
