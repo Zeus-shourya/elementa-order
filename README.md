@@ -94,4 +94,8 @@ sync through BroadcastChannel, and events are kept in localStorage.
 - QR codes: `py -P tools/make_qr.py` (reads tables from core.js; `BASE` = hosting URL), `--print` makes the table
   and Leaf Club PDFs and card PNGs (needs the preview server on port 4491: launch.json `elementa-order`).
 - Demo tools in Manager: "Load sample day" fills the report; "Reset demo" clears every screen.
+- **Fresh start (wipe everything):** in `docs/js/core.js` give `CFG.relay` a new topic name (empty relay) and set
+  `CFG.fresh` to today's date, then push. On its next load every device deletes its stored orders, bills archive,
+  Leaf Club log and cards, carts, guest details and expenses (sound/tab settings and the owner's saved login stay).
+  Last done 2026-12-07 to clear the test orders before going live; screens that were already open must be reloaded.
 - Demo tools in Owner: "Load sample sales / expenses / members" on each tab; matching "Remove sample" buttons.

@@ -4,7 +4,8 @@
    Each screen rebuilds the same state from the same events, so all devices agree. */
 (() => {
   const CFG = {
-    relay: 'https://ntfy.sh/elementa-demo-h5ewo85r6xsq',   // demo relay topic (public, placeholder data only)
+    relay: 'https://ntfy.sh/elementa-orders-soux6pbs558zcp',   // relay topic (public); a new topic = an empty relay
+    fresh: '2026-12-07',   // change this date to wipe the orders/bills/cards stored on every device at its next load
     history: '12h',
     pin: '2026',                                            // demo staff PIN (kitchen + manager)
     owner: { id: 'owner', hash: '6368129b6d779a18598778ac249960457c95bb5b48bd33207ea0a996c686afaf' }, // sha256("id:password")
@@ -32,6 +33,14 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
   };
   const table = id => CFG.tables.find(t => t.id === +id);
+
+  /* ---------- fresh start: when CFG.fresh changes, every device drops its stored orders, bills, Leaf Club cards,
+     carts and expenses on its next load. Screen settings (sound, last tab) and the owner's saved login stay. ---------- */
+  const KEEP = ['ef-m-sound', 'ef-k-sound', 'ef-m-view', 'ef-o-tab', 'ef-o-period', 'ef-owner-keep', 'ef-dev'];
+  if (store.get('ef-fresh') !== CFG.fresh) {
+    try { Object.keys(localStorage).filter(k => k.startsWith('ef-') && !KEEP.includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { /* private mode */ }
+    store.set('ef-fresh', CFG.fresh);
+  }
 
   /* ---------- icons ---------- */
   const P = {
