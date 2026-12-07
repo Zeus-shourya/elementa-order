@@ -247,7 +247,7 @@
       ${c.points ? `<div class="points">${icon('star')} You earned ${c.points} Elementa Rewards points</div>` : ''}
       <p style="margin:18px 0 8px">Enjoyed your meal? A quick review helps us a lot.</p>
       <div style="display:grid;gap:10px;max-width:320px;margin:0 auto">
-        <a class="btn gold" href="https://www.google.com/maps/search/?api=1&query=Elementa+farms+Murthal+Rd+Sonipat" target="_blank" rel="noopener">${icon('star')} Review us on Google</a>
+        <a class="btn gold" href="https://search.google.com/local/writereview?placeid=ChIJb-w7JFqxDTkRboRWhQrH7JY" target="_blank" rel="noopener">${icon('star')} Review us on Google</a>
         <a class="btn line" href="https://www.instagram.com/elementafarms/" target="_blank" rel="noopener">Follow @elementafarms</a>
         <button class="btn line" data-new>Start a new order</button></div></div>`;
   }

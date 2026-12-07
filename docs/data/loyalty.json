@@ -1,9 +1,9 @@
 {
-  "note": "Leaf Club settings for the demo. Surprises use dishes from Elementa's real menu (the owner should confirm them). reviewUrl: replace with the 'Ask for reviews' link from Elementa Farms' Google Business Profile (it opens the review box directly). Surprises are picked at random, weighted by w.",
+  "note": "Leaf Club settings for the demo. Surprises use dishes from Elementa's real menu (the owner should confirm them). reviewUrl opens the Google 'Write a review' box for the Elementa farms listing (Murthal Rd, place ID ChIJb-w7JFqxDTkRboRWhQrH7JY). Surprises are picked at random, weighted by w.",
   "name": "Leaf Club",
   "stamps": 6,
   "validDays": 30,
-  "reviewUrl": "https://www.google.com/maps/search/?api=1&query=Elementa%20Farms%2C%20Murthal%20Road%2C%20Sonipat",
+  "reviewUrl": "https://search.google.com/local/writereview?placeid=ChIJb-w7JFqxDTkRboRWhQrH7JY",
   "surprises": [
     { "t": "A dessert on the house", "d": "Gulab jamun with rabri, rasmalai or any dessert from our menu.", "icon": "sweet", "w": 3 },
     { "t": "Mocktails for two", "d": "Two mocktails of your choice, from Virgin Mojito to Guava Merry.", "icon": "mocktail", "w": 3 },
