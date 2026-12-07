@@ -3,7 +3,7 @@
 Built by Navera Marketing. Guests scan the QR on their table, order from their phone, the kitchen gets it instantly,
 the manager settles the bill and adds loyalty points. Elementa's real Dining In menu (360 dishes) and 6 demo tables.
 
-Live demo: https://zeus-shourya.github.io/elementa-order/staff.html (staff PIN 2026)
+Live: https://order.elementafarms.com/staff.html (staff PIN 2026). Custom domain via docs/CNAME; QR codes point to https://order.elementafarms.com/ (BASE in tools/make_qr.py).
 
 | Screen | File | Who |
 |---|---|---|

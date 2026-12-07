@@ -14,7 +14,7 @@ import segno
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-BASE = "https://zeus-shourya.github.io/elementa-order/"   # change when moving to order.elementafarms.com
+BASE = "https://order.elementafarms.com/"
 INK = "#211A16"
 
 
