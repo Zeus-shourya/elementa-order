@@ -58,7 +58,7 @@ the guest's phone, reports and the owner's Excel all include it. Code: `docs/js/
 - Leaf Club tab (`docs/js/owner-loyalty.js`): members, leaves this month, Google taps, surprises, "Almost there"
   WhatsApp invites, search, Excel (Members + Activity).
 - Bills are kept in a device archive (`ef-archive`) on every Manager/Owner device as bills are settled, because
-  the demo relay only keeps 12 h. "Reset demo" also clears real bills/loyalty events from before the reset;
+  the message brokers only keep 12 h. "Reset demo" also clears real bills/loyalty events from before the reset;
   sample data (sales, expenses, members) stays until its "Remove sample" button.
 - Production: bills, expenses and cards are written to Firestore, so the owner can open them from any device.
 
@@ -67,8 +67,16 @@ Every action is an event (`order`, `status`, `call`, `close`, `menu`, `reset`, `
 sends events to a relay and rebuilds the same state on every device, so all screens agree. Same-browser tabs also
 sync through BroadcastChannel, and events are kept in localStorage.
 
-- **Demo relay:** public ntfy.sh topic (in `CFG.relay`), no account, history 12 h, ~4 KB per message. Placeholder
-  data only; anyone with the topic name could read it.
+- **Relay (since 2026-12-16):** two public MQTT brokers at once, EMQX and HiveMQ (`CFG.relays`), on the topic `CFG.channel`.
+  Until then it was a ntfy.sh topic; ntfy.sh began refusing messages from web pages (403, code 40399 "blocked") that evening.
+  - Each event is one message, sealed with AES-GCM (`CFG.key`) so others on those brokers cannot read names or orders. The key is
+    in this public file, so it does not stop someone who looks here. Stored for 12 h; a screen that opens later gets them, and also
+    asks the other devices what it missed (EMQX keeps very little). Staff screens ask again every 90 seconds.
+  - Either broker can fail: events are accepted from both, and any connected device passes on what one of them missed.
+  - Nothing is shown as sent until a broker has it. After 12 s a red bar tells the guest to tell the staff (staff screens: to tell the
+    kitchen). It keeps trying; a guest's order or call still unsent after 45 minutes is not sent any more.
+  - On localhost the channel gets `-test` at the end, so tests never reach the real kitchen.
+  - These brokers are free, meant for testing, and promise nothing. Good enough for now, not for good.
 - **Production:** swap the relay for Elementa's own Firebase (Firestore + Auth + Hosting) on
   `order.elementafarms.com`, staff login instead of the demo PIN, real menu/prices/photos.
 
@@ -96,11 +104,11 @@ sync through BroadcastChannel, and events are kept in localStorage.
 
 ## Edit
 - Menu: `docs/data/menu.json` (see above); prices, sold out and today's special can also be changed live from
-  Manager → Menu control. Tables, keys, PIN, relay: `CFG` in `docs/js/core.js`.
+  Manager → Menu control. Tables, keys, PIN, brokers: `CFG` in `docs/js/core.js`.
 - QR codes: `py -P tools/make_qr.py` (reads tables from core.js; `BASE` = hosting URL), `--print` makes the table
   and Leaf Club PDFs and card PNGs (needs the preview server on port 4491: launch.json `elementa-order`).
 - Demo tools in Manager: "Load sample day" fills the report; "Reset demo" clears every screen.
-- **Fresh start (wipe everything):** in `docs/js/core.js` give `CFG.relay` a new topic name (empty relay) and set
+- **Fresh start (wipe everything):** in `docs/js/core.js` give `CFG.channel` a new name (an empty channel) and set
   `CFG.fresh` to today's date, then push. On its next load every device deletes its stored orders, bills archive,
   Leaf Club log and cards, carts, guest details and expenses (sound/tab settings and the owner's saved login stay).
   Last done 2026-12-07 to clear the test orders before going live; screens that were already open must be reloaded.

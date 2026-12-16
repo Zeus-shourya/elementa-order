@@ -216,10 +216,10 @@
   addEventListener('storage', e => { if (e.key === 'ef-events') { (store.get('ef-events', []) || []).forEach(ev => add(ev, true)); } });
 
   /* Events go out on two message brokers at once and are accepted from either, so one can fail. Each event is sealed with CFG.key, kept
-     there for 12 h for screens that open later, and passed on by any connected device to the broker that missed it. */
-  const HOLD = 12 * 3600e3, LATE = 45 * 60e3;
+     there for 12 h for screens that open later, and while it is new passed on by any connected device to the broker that missed it. */
+  const HOLD = 12 * 3600e3, LATE = 45 * 60e3, PASS = 3 * 60e3;
   const guestPage = !!document.body && document.body.classList.contains('guest') || /\/(index\.html)?$/.test(location.pathname);
-  const links = CFG.relays.map(url => ({ url, up: false, at: 0, has: new Set(), busy: new Set(), c: null }));
+  const links = CFG.relays.map(url => ({ url, up: false, at: 0, has: new Set(), busy: new Set(), echo: new Map(), c: null }));
   const firstSeen = new Map(), sentFns = new Set();
   let outbox = store.get('ef-outbox', []).map(x => (typeof x === 'string' ? x : x && x.id)).filter(Boolean);   // ids of our own events no broker has yet
   const keyP = (async () => crypto.subtle.importKey('raw', Uint8Array.from(atob(CFG.key), c => c.charCodeAt(0)), 'AES-GCM', false, ['encrypt', 'decrypt']))();
@@ -252,7 +252,7 @@
     links.forEach(l => {
       if (!l.up) return;
       events.filter(ev => !l.has.has(ev.id) && (outbox.includes(ev.id) ? !tooLate(ev)
-        : t - l.at > 6000 && t - ev.ts < HOLD && t - (firstSeen.get(ev.id) || 0) > 4000 + Math.random() * 8000)).slice(0, 25).forEach(ev => push(l, ev));
+        : t - l.at > 6000 && t - ev.ts < PASS && t - (firstSeen.get(ev.id) || 0) > 4000 + Math.random() * 8000)).slice(0, 25).forEach(ev => push(l, ev));
     });
   }
   setInterval(flush, 4000);
@@ -265,6 +265,27 @@
     return ev;
   }
 
+  /* One of the brokers keeps very little for screens that open later, so a screen that has just joined also says what it has, and any
+     other device sends what is missing. They wait a moment and skip whatever someone else has already sent. Staff screens ask again
+     every 90 seconds, so nothing stays missing. */
+  async function ask(l) {
+    if (!l.up) return;
+    const have = events.filter(ev => Date.now() - ev.ts < HOLD).map(ev => ev.id);
+    try { l.c.publish(`${CFG.channel}/ask`, await seal({ app: 'ef-ask', id: uid('q'), have }), { qos: 1 }); } catch (e) {}
+  }
+  async function answer(l, q) {
+    const have = new Set(q.have), asked = Date.now(), pause = ms => new Promise(r => setTimeout(r, ms));
+    await pause(300 + Math.random() * 2200);
+    for (const ev of events.filter(x => !have.has(x.id) && !outbox.includes(x.id) && asked - x.ts < HOLD)) {
+      if (!l.up) return;
+      if ((l.echo.get(ev.id) || 0) >= asked) continue;
+      try { l.c.publish(`${CFG.channel}/${ev.id}`, await seal(ev), { qos: 1 }); } catch (e) { return; }
+      await pause(40);
+    }
+  }
+
+  if (/\/(kitchen|admin|owner|take)(\.html)?$/.test(location.pathname)) setInterval(() => links.forEach((l, i) => setTimeout(ask, i * 6000, l)), 90000);
+
   const connFns = new Set();
   function setConn(c) { if (conn !== c) { conn = c; connFns.forEach(fn => fn(c)); } }
   const showConn = () => setConn(links.some(l => l.up) ? 'live' : navigator.onLine ? 'connecting' : 'offline');
@@ -272,8 +293,11 @@
     links.forEach(l => {
       if (l.c) return;
       const c = l.c = mqtt.connect(l.url, { protocolVersion: 5, clean: true, clientId: uid('ef'), keepalive: 30, reconnectPeriod: 4000, connectTimeout: 10000, resubscribe: false });
-      c.on('connect', () => c.subscribe(`${CFG.channel}/+`, { qos: 1 }, err => { if (err) return; l.up = true; l.at = Date.now(); showConn(); flush(); }));
-      c.on('message', (topic, body) => { if (body.length) unseal(body).then(ev => { l.has.add(ev.id); add(ev); settle(); }).catch(() => { /* not ours */ }); });
+      c.on('connect', () => c.subscribe(`${CFG.channel}/+`, { qos: 1 }, err => { if (err) return; l.up = true; l.at = Date.now(); showConn(); flush(); setTimeout(ask, 2500, l); }));
+      c.on('message', (topic, body) => { if (body.length) unseal(body).then(ev => {
+        if (ev.app === 'ef-ask') return answer(l, ev);
+        l.has.add(ev.id); l.echo.set(ev.id, Date.now()); add(ev); settle();
+      }).catch(() => { /* not ours */ }); });
       c.on('close', () => { l.up = false; l.busy.clear(); showConn(); });
       c.on('error', () => {});
     });

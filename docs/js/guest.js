@@ -236,7 +236,7 @@
       ${os.slice().reverse().map(o => {
         const idx = STEPS.findIndex(s => s[0] === o.status);
         return `<div class="track-card"><div class="hd"><h2>Order #${o.no}${o.by === 'staff' ? ` <span class="src-tag">${icon('user')} Added by staff</span>` : ''}</h2><span>${EF.clock(o.ts)}</span></div>
-          <div class="steps4">${STEPS.map((s, i) => `<div class="${i < idx ? 'done' : i === idx ? 'now' : ''}"><i>${icon(s[2])}</i>${s[1]}</div>`).join('')}</div>
+          <div class="steps4">${STEPS.map((s, i) => `<div class="${i < idx ? 'done' : i === idx ? 'now' : ''}"><i>${icon(s[2])}</i>${!i && held.has(o.id) ? 'Sending' : s[1]}</div>`).join('')}</div>
           <div class="bar"><i style="width:${((idx + 1) / STEPS.length) * 100}%"></i></div>
           <p style="margin:0 0 10px;font-weight:600;color:var(--ink)">${held.has(o.id) ? 'Sending…' : statusLabel(o.status)}</p>
           ${o.items.map(l => `<div class="oline"><span>${l.q} × ${esc(l.n)}${l.o || l.note ? `<small>${esc([l.o, l.note].filter(Boolean).join(' · '))}</small>` : ''}</span><b>${inr(l.p * l.q)}</b></div>`).join('')}
