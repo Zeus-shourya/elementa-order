@@ -181,7 +181,7 @@
     main.innerHTML = `<h2>Demo tools</h2><p class="sub">For showing the system. In the live version these become owner-only settings.</p>
       <div class="grid2"><div class="panel"><h3>Load a sample day</h3><p class="muted">Fills today's report with realistic orders and paid bills so the charts have something to show.</p><button class="btn gold" id="sample">${icon('chart')} Load sample day</button></div>
       <div class="panel"><h3>Start fresh</h3><p class="muted">Clears all orders, bills and menu changes on every connected screen.</p><button class="btn red" id="reset">${icon('refresh')} Reset demo</button></div></div>
-      <div class="panel"><h3>Connection</h3><p class="muted" style="margin:0">Status: <span class="conn" id="conn2"></span><br>Orders travel between phones and screens through a demo relay. The live version uses Elementa's own private database (Firebase).</p></div>`;
+      <div class="panel"><h3>Connection</h3><p class="muted" style="margin:0">Status: <span class="conn" id="conn2"></span><br>Orders travel between phones and screens through two message services at once, sealed so others cannot read them. If this says Offline, take orders by hand.</p></div>`;
     EF.connBadge($('#conn2'));
     $('#reset').onclick = () => { if (confirm('Clear all demo orders and bills on every screen?')) { emit('reset', {}); EF.toast(`${icon('refresh')} Demo reset`); } };
     $('#sample').onclick = loadSample;

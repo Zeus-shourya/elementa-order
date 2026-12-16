@@ -1,12 +1,13 @@
 /* Elementa Farms QR ordering: shared engine for guest, kitchen and manager screens.
-   Every action is an event. Events travel between devices through a relay (demo: ntfy.sh topic; production: Firebase),
+   Every action is an event. Events travel between devices through two public message brokers, sealed (until Elementa has its own server),
    between tabs of one browser through BroadcastChannel, and are kept in localStorage so a reload loses nothing.
    Each screen rebuilds the same state from the same events, so all devices agree. */
 (() => {
   const CFG = {
-    relay: 'https://ntfy.sh/elementa-orders-soux6pbs558zcp',   // relay topic (public); a new topic = an empty relay
+    relays: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'],
+    channel: 'elementa-orders/14958f5e1d146460e3e6c239' + (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '-test' : ''),   // a new name = an empty channel; this laptop's tests stay apart
+    key: 'IPcxHGG7DZXJIuwO/KKn10cVlRLwai8uTtzdXgD2p7g=',   // seals every event, so others on those brokers cannot read it (this file is public, so it is not a secret from someone who looks here)
     fresh: '2026-12-07',   // change this date to wipe the orders/bills/cards stored on every device at its next load
-    history: '12h',
     pin: '2026',                                            // demo staff PIN (kitchen + manager)
     owner: { id: 'owner', hash: '6368129b6d779a18598778ac249960457c95bb5b48bd33207ea0a996c686afaf' }, // sha256("id:password")
     pointsPer: 100,                                         // ₹100 = 1 loyalty point
@@ -201,7 +202,7 @@
 
   function add(ev, fromBc) {
     if (!ev || ev.app !== 'ef' || seen.has(ev.id)) return false;
-    seen.add(ev.id);
+    seen.add(ev.id); firstSeen.set(ev.id, Date.now());
     events.push(ev);
     events.sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
     if (events.length > 800) events = events.slice(-800);
@@ -214,54 +215,92 @@
   if (bc) bc.onmessage = e => add(e.data, true);
   addEventListener('storage', e => { if (e.key === 'ef-events') { (store.get('ef-events', []) || []).forEach(ev => add(ev, true)); } });
 
-  let outbox = store.get('ef-outbox', []);
-  async function flush() {
-    if (!outbox.length) return;
-    const pending = [...outbox];
-    for (const ev of pending) {
-      try {
-        const r = await fetch(CFG.relay, { method: 'POST', body: JSON.stringify(ev) });
-        if (!r.ok) throw new Error(r.status);
-        outbox = outbox.filter(x => x.id !== ev.id); store.set('ef-outbox', outbox);
-      } catch (e) { setConn(navigator.onLine ? 'connecting' : 'offline'); return; }
-    }
+  /* Events go out on two message brokers at once and are accepted from either, so one can fail. Each event is sealed with CFG.key, kept
+     there for 12 h for screens that open later, and passed on by any connected device to the broker that missed it. */
+  const HOLD = 12 * 3600e3, LATE = 45 * 60e3;
+  const guestPage = !!document.body && document.body.classList.contains('guest') || /\/(index\.html)?$/.test(location.pathname);
+  const links = CFG.relays.map(url => ({ url, up: false, at: 0, has: new Set(), busy: new Set(), c: null }));
+  const firstSeen = new Map(), sentFns = new Set();
+  let outbox = store.get('ef-outbox', []).map(x => (typeof x === 'string' ? x : x && x.id)).filter(Boolean);   // ids of our own events no broker has yet
+  const keyP = (async () => crypto.subtle.importKey('raw', Uint8Array.from(atob(CFG.key), c => c.charCodeAt(0)), 'AES-GCM', false, ['encrypt', 'decrypt']))();
+  keyP.catch(() => {});                                      // only over https or localhost
+  async function seal(ev) {
+    const iv = crypto.getRandomValues(new Uint8Array(12)), box = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyP, new TextEncoder().encode(JSON.stringify(ev))));
+    const out = new Uint8Array(12 + box.length); out.set(iv); out.set(box, 12); return out;
+  }
+  async function unseal(b) {
+    const u = new Uint8Array(b);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, await keyP, u.slice(12))));
+  }
+  function settle() {
+    const left = outbox.filter(id => !links.some(l => l.has.has(id)));
+    if (left.length !== outbox.length) { outbox = left; store.set('ef-outbox', outbox); sentFns.forEach(fn => fn()); }
+  }
+  async function push(l, ev) {
+    if (!l.up || l.busy.has(ev.id)) return;
+    l.busy.add(ev.id);
+    const keep = outbox.includes(ev.id) ? HOLD : Math.min(HOLD, Math.max(60e3, HOLD - (Date.now() - ev.ts)));
+    try {
+      l.c.publish(`${CFG.channel}/${ev.id}`, await seal(ev), { qos: 1, retain: true, properties: { messageExpiryInterval: Math.round(keep / 1000) } },
+        err => { l.busy.delete(ev.id); if (!err) { l.has.add(ev.id); settle(); } });
+    } catch (e) { l.busy.delete(ev.id); }
+  }
+  // a guest's order or call that could not go out is not sent 45 minutes later: by then they have told the staff or left
+  const tooLate = ev => guestPage && (ev.type === 'order' || ev.type === 'call') && Date.now() - ev.ts > LATE;
+  function flush() {
+    const t = Date.now();
+    links.forEach(l => {
+      if (!l.up) return;
+      events.filter(ev => !l.has.has(ev.id) && (outbox.includes(ev.id) ? !tooLate(ev)
+        : t - l.at > 6000 && t - ev.ts < HOLD && t - (firstSeen.get(ev.id) || 0) > 4000 + Math.random() * 8000)).slice(0, 25).forEach(ev => push(l, ev));
+    });
   }
   setInterval(flush, 4000);
-  addEventListener('online', flush);
 
   function emit(type, d = {}, ts = Date.now()) {
     const ev = { app: 'ef', v: 1, id: uid('e'), ts, type, d };
+    outbox.push(ev.id); store.set('ef-outbox', outbox);
     add(ev);
-    outbox.push(ev); store.set('ef-outbox', outbox);
-    flush();
+    links.forEach(l => push(l, ev));
     return ev;
   }
 
   const connFns = new Set();
   function setConn(c) { if (conn !== c) { conn = c; connFns.forEach(fn => fn(c)); } }
-  let es = null, lastMsg = Date.now();
+  const showConn = () => setConn(links.some(l => l.up) ? 'live' : navigator.onLine ? 'connecting' : 'offline');
   function connect() {
-    if (es) es.close();
-    try {
-      es = new EventSource(`${CFG.relay}/sse?since=${CFG.history}`);
-      es.onopen = () => { setConn('live'); lastMsg = Date.now(); };
-      es.onmessage = e => {
-        lastMsg = Date.now();
-        try { const m = JSON.parse(e.data); if (m.event === 'message' && m.message) add(JSON.parse(m.message)); } catch (err) { /* not ours */ }
-        setConn('live');
-      };
-      es.onerror = () => setConn(navigator.onLine ? 'connecting' : 'offline');
-    } catch (e) { setConn('offline'); }
+    links.forEach(l => {
+      if (l.c) return;
+      const c = l.c = mqtt.connect(l.url, { protocolVersion: 5, clean: true, clientId: uid('ef'), keepalive: 30, reconnectPeriod: 4000, connectTimeout: 10000, resubscribe: false });
+      c.on('connect', () => c.subscribe(`${CFG.channel}/+`, { qos: 1 }, err => { if (err) return; l.up = true; l.at = Date.now(); showConn(); flush(); }));
+      c.on('message', (topic, body) => { if (body.length) unseal(body).then(ev => { l.has.add(ev.id); add(ev); settle(); }).catch(() => { /* not ours */ }); });
+      c.on('close', () => { l.up = false; l.busy.clear(); showConn(); });
+      c.on('error', () => {});
+    });
   }
-  // ntfy sends keepalives every ~45s; if nothing arrives for 2 minutes, reconnect
-  setInterval(() => { if (Date.now() - lastMsg > 120000) { connect(); lastMsg = Date.now(); } }, 30000);
-  addEventListener('online', connect);
+  const LIB = ['https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js'];
+  (function load(i) {
+    const s = document.createElement('script');
+    s.src = LIB[i % 2]; s.crossOrigin = 'anonymous'; s.integrity = 'sha384-Bi12oAdYr14AFkifhhBlMiJVpDvueq9uEXPV1B+vtGzvngGIdSIi/k4kDG+YDnyY';
+    s.onload = connect; s.onerror = () => { s.remove(); setTimeout(() => load(i + 1), i ? 4000 : 0); };
+    document.head.appendChild(s);
+  })(0);
+  const wake = () => links.forEach(l => { if (l.c && !l.up) l.c.reconnect(); });
+  addEventListener('online', () => { showConn(); wake(); });
   addEventListener('offline', () => setConn('offline'));
-  connect();
-  setTimeout(() => { if (conn === 'connecting') setConn('offline'); }, 9000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  setTimeout(() => { if (conn === 'connecting') setConn('offline'); }, 12000);
+
+  /* what has not left this device yet, and a red bar that says so once it has taken 12 seconds */
+  const waiting = () => events.filter(ev => outbox.includes(ev.id));
+  function guard(text) {
+    const bar = document.createElement('div'); bar.className = 'notsent'; bar.setAttribute('role', 'alert'); bar.hidden = true; bar.textContent = text; document.body.appendChild(bar);
+    const look = () => { bar.hidden = !waiting().some(ev => ['order', 'call', 'status'].includes(ev.type) && Date.now() - ev.ts > 12000 && Date.now() - ev.ts < HOLD); };
+    setInterval(look, 2000); sentFns.add(look); look();
+  }
 
   /* ---------- bill archive (staff & owner devices only) ----------
-     The demo relay forgets after 12 h, so every settled bill is also kept permanently on this device.
+     The brokers forget after 12 h, so every settled bill is also kept permanently on this device.
      (Production: Firebase keeps every bill online, so the owner can export from any device.) */
   const ARCH = 'ef-archive';
   const archive = {
@@ -351,6 +390,6 @@
   }
 
   window.EF = { CFG, $, $$, inr, esc, uid, ago, clock, store, table, icon, loadMenu, liveItems, reduce, tableView,
-    emit, on: fn => { listeners.add(fn); return () => listeners.delete(fn); }, get state() { return state; }, get conn() { return conn; },
+    emit, waiting, guard, onSent: fn => sentFns.add(fn), on: fn => { listeners.add(fn); return () => listeners.delete(fn); }, get state() { return state; }, get conn() { return conn; },
     connBadge, toast, chime, unlockSound, staffGate, soundReady: () => !!actx && actx.state === 'running', archive, loyLog };
 })();

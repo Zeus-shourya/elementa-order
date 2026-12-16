@@ -208,15 +208,25 @@
     emit('order', { id: oid, table: T.id, area: T.area, sid, name, phone, note,
       items: cart.map(l => ({ i: l.i, n: l.n, v: l.v ? 1 : 0, q: l.q, p: lineUnit(l), o: [l.o.pick, l.o.spice, ...(l.o.add || [])].filter(Boolean).join(', '), note: l.note })),
       sub, tax, total: sub + tax });
+    wasUnsent = unsent();
     cart = []; saveCart(); closeSheet();
     view = 'track'; render(); scrollTo(0, 0);
-    EF.toast(`${icon('check')} Order sent to the kitchen`, 'ok');
+    EF.toast(`${icon('arrow')} Sending to the kitchen…`);
   }
 
   /* ---------- tracking ---------- */
   const STEPS = [['new', 'Sent', 'arrow'], ['accepted', 'Cooking', 'chef'], ['ready', 'Ready', 'bell'], ['served', 'Served', 'check']];
   const statusLabel = s => ({ new: 'Sent to kitchen', accepted: 'Being cooked', ready: 'Ready, on its way', served: 'Served', cancelled: 'Cancelled' }[s] || s);
+  const unsent = () => new Set(EF.waiting().filter(ev => ev.type === 'order').map(ev => ev.d.id));
+  let wasUnsent = unsent();
+  EF.onSent(() => {                                          // the order has really left this phone
+    const now = unsent(), out = [...wasUnsent].some(id => !now.has(id)); wasUnsent = now;
+    if (out) EF.toast(`${icon('check')} Order sent to the kitchen`, 'ok');
+    if (view === 'track') render();
+  });
+  EF.guard('Your order has not reached the kitchen yet. Please tell our staff.');
   function renderTrack() {
+    const held = unsent();
     const os = myOrders().filter(o => !o.closed);
     if (!os.length) { view = 'menu'; return renderMenu(); }
     const total = os.reduce((s, o) => s + o.total, 0);
@@ -228,7 +238,7 @@
         return `<div class="track-card"><div class="hd"><h2>Order #${o.no}${o.by === 'staff' ? ` <span class="src-tag">${icon('user')} Added by staff</span>` : ''}</h2><span>${EF.clock(o.ts)}</span></div>
           <div class="steps4">${STEPS.map((s, i) => `<div class="${i < idx ? 'done' : i === idx ? 'now' : ''}"><i>${icon(s[2])}</i>${s[1]}</div>`).join('')}</div>
           <div class="bar"><i style="width:${((idx + 1) / STEPS.length) * 100}%"></i></div>
-          <p style="margin:0 0 10px;font-weight:600;color:var(--ink)">${statusLabel(o.status)}</p>
+          <p style="margin:0 0 10px;font-weight:600;color:var(--ink)">${held.has(o.id) ? 'Sending…' : statusLabel(o.status)}</p>
           ${o.items.map(l => `<div class="oline"><span>${l.q} × ${esc(l.n)}${l.o || l.note ? `<small>${esc([l.o, l.note].filter(Boolean).join(' · '))}</small>` : ''}</span><b>${inr(l.p * l.q)}</b></div>`).join('')}
         </div>`;
       }).join('')}
