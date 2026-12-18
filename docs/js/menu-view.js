@@ -22,7 +22,7 @@
     const specials = all.filter(i => i.special && i.avail !== false);
     app.innerHTML = `<header class="g-top" id="gtop"><a href="https://links.elementafarms.com/" aria-label="Back to Elementa Farms"><img src="img/elementa-logo.png" alt="Elementa Farms"></a>
         <span class="g-table">${icon('dish')} Menu</span></header>
-      <div class="g-hero"><img src="img/terrace.jpg" alt=""><div><small>Elementa Farms · Dining In</small><h1>Our menu</h1></div></div>
+      <div class="g-hero"><img src="img/courtyard-dining.jpg" alt=""><div><small>Elementa Farms · Dining In</small><h1>Our menu</h1></div></div>
       <p class="view-note">${icon('leaf')}<span>Browse the full menu with photos and prices. To order, please ask our team.</span></p>
       <div class="g-tools"><label class="g-search">${icon('search')}<input type="search" placeholder="Search dishes" value="${esc(query)}" aria-label="Search the menu"></label>
         <button class="vegtoggle ${vegOnly ? 'on' : ''}" type="button" aria-pressed="${vegOnly}"><span class="veg"></span>Veg<span class="sw"></span></button></div>
