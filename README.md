@@ -46,6 +46,10 @@ the guest's phone, reports and the owner's Excel all include it. Code: `docs/js/
   (`loy-join`, `loy-review`, `loy-stamp`, `loy-unlock`, `loy-redeem`), which Manager/Owner devices keep in
   `ef-loy`. Production: cards stored online by mobile number (Firestore).
 
+- **Google Sheet:** every loyalty action and every paid bill with a mobile number is also saved in the private Sheet
+  "Elementa Leaf Club Data" in Elementa's Google account (Members, Activity, Reward points). Sender:
+  `docs/js/club-sheet.js`; script and setup: `backend/`. Samples, `?demo=1` and localhost are never sent.
+
 ## Owner login, expenses & Excel
 - Demo login: Owner ID `owner`, password shared privately (separate from the staff PIN). Only the SHA-256 of
   `id:password` is stored, in `CFG.owner.hash`; change both together. Client-side check only, fine for the demo;

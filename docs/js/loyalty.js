@@ -4,11 +4,13 @@
    Demo: the card lives on the guest's phone; every action is also sent as an event so the owner sees members.
    (Production: cards are stored online by mobile number.) Add ?demo=1 for the demo helper bar. */
 (async () => {
-  const { $, $$, esc, icon, store, emit, toast, CFG } = EF;
+  const { $, $$, esc, icon, store, toast, CFG } = EF;
   const cardEl = $('#card'), stepsEl = $('#steps'), fx = $('#fx');
   const L = await fetch('data/loyalty.json', { cache: 'no-cache' }).then(r => r.json());
   const N = L.stamps || 6;
   const demo = new URLSearchParams(location.search).has('demo');
+  // every action also goes to Elementa's Google Sheet (js/club-sheet.js); demo ones are marked so they never do
+  const emit = (type, d) => { const ev = EF.emit(type, demo ? { ...d, demo: true } : d); EFSheet.add([{ ...ev.d, id: ev.id, ts: ev.ts, type }]); return ev; };
   const CARD = 'ef-card', FLOW = 'ef-loy-flow';
   const pad = n => String(n).padStart(2, '0');
   const dayOf = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -139,7 +141,7 @@
       <div class="step ${s1 ? 'active' : 'locked'}" id="s2">
         <div class="sh"><span class="no">2</span><h2><small>Step 2 of 2</small>Collect today's leaf</h2></div>
         ${f.back ? `<div class="welcome">${icon('heart')} Welcome back! Your leaf is ready.</div>` : ''}
-        ${card ? `<p>Leaf ${Math.min(count() + 1, N)} of ${N} for <b>${esc(card.name)}</b>.</p>` : `<p>New to the Leaf Club? Add your name and mobile so your leaves are saved to your card.</p>
+        ${card ? `<p>Leaf ${Math.min(count() + 1, N)} of ${N} for <b>${esc(card.name)}</b>.</p>` : `<p>New to the Leaf Club? Add your name and mobile so your leaves are saved to your card. Elementa Farms keeps them, with your visits, for the Leaf Club.</p>
           <div class="fields"><label for="nm">Your name</label><input id="nm" autocomplete="name" placeholder="e.g. Priya Sharma" ${s1 ? '' : 'disabled'}>
           <label for="mb">Mobile number</label><div class="tel"><span>+91</span><input id="mb" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="98765 43210" ${s1 ? '' : 'disabled'}></div></div>`}
         <p class="err" id="err"></p>
@@ -316,7 +318,7 @@
       if (!card) card = { v: 1, phone: '9000000000', name: 'Demo Guest', created: Date.now(), cycle: 1, leaves: [], total: 0, pending: null, redeemed: [] };
       const now = Date.now(); card.pending = null; justRedeemed = null;
       card.leaves = Array.from({ length: N - 1 }, (_, i) => ({ ts: now - (N - 1 - i) * 6 * 864e5, reviewed: i === 0 }));
-      card.total = Math.max(card.total, N - 1); saveCard(); store.set(FLOW, {});
+      card.demo = true; card.total = Math.max(card.total, N - 1); saveCard(); store.set(FLOW, {});
       shownN = 0; renderCard(-1, true); renderSteps(); renderHist();
     };
     $('#dr').onclick = () => { card = null; justRedeemed = null; store.set(CARD, null); store.set(FLOW, {}); shownN = 0; renderCard(-1, true); renderSteps(); renderHist(); };
@@ -324,5 +326,6 @@
 
   renderCard(-1, true); renderSteps(); renderHow(); renderHist();
   checkReset(EF.state);
+  if (!demo) EFSheet.card(card);
   welcomeBack();
 })();

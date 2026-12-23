@@ -8,6 +8,7 @@
  * It only accepts new rows. It never gives any data out, so the public web address can't be used to read members.
  * The same action can arrive twice (the guest's phone and the manager's screen both send it): the Ref column stops repeats.
  * Setup: see backend/SETUP.md.
+ * @OnlyCurrentDoc  (it may touch this spreadsheet only)
  */
 var ZONE = 'Asia/Kolkata', LEAVES = 6;
 var TABS = {
